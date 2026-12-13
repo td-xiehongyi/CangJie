@@ -12,7 +12,7 @@ import {TemplateRegistry} from '../../apps/host/dist/templates/store.js';
 
 test('an empty report does not mark unperformed workflow steps complete',async({page})=>{
   const directory=join(process.cwd(),'.local-data/natural-workflow-tests',randomUUID()),host=await startWorkbench({directory,registryDirectory:join(directory,'registry'),port:0});
-  try{await page.goto(host.url+'/?page=report');await expect(page.getByRole('heading',{name:'尚无验证结果',exact:true})).toBeVisible();await expect(page.getByRole('navigation',{name:'项目检查流程'}).getByRole('button')).toHaveCount(4);await expect(page.getByRole('navigation',{name:'项目检查流程'})).not.toContainText('已完成');}finally{await host.close();}
+  try{await page.goto(host.url+'/?page=report');await expect(page.getByRole('heading',{name:'尚无验证结果',exact:true})).toBeVisible();await expect(page.getByRole('navigation',{name:'项目检查流程'}).getByRole('button')).toHaveCount(3);await expect(page.getByRole('navigation',{name:'项目检查流程'})).not.toContainText('已完成');}finally{await host.close();}
 });
 
 for(const width of [1280,390])test(`candidate creation reveals sending confirmation and progress at ${width}px`,async({page})=>{
@@ -76,7 +76,7 @@ test('empty library, preparation history, settings return and draft restoration'
     await page.getByLabel('提交结果保存',{exact:true}).selectOption('observe');
     await page.getByRole('combobox',{name:'提交结果保存',exact:true}).selectOption('confirm');
     await expect(page.getByText('检查选择已保存',{exact:true})).toBeVisible();
-    await page.getByRole('button',{name:'模型设置',exact:true}).click();
+    await page.getByRole('button',{name:'设置',exact:true}).click();
     await expect(page.getByRole('button',{name:'返回：确认要检查的业务',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'返回：确认要检查的业务',exact:true}).click();
     await page.reload();await expect(page.getByLabel('提交结果保存',{exact:true})).not.toHaveValue('off');

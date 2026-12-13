@@ -11,6 +11,7 @@
   },
   "include": [
     "types.ts",
+    "browser.ts",
     "validate.ts",
     "discovery.ts",
     "fixture-check.ts",

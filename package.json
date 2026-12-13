@@ -14,6 +14,8 @@
   "scripts": {
     "doctor": "node scripts/doctor.mjs",
     "build:core": "node scripts/build-core.mjs",
+    "build:cangjie": "node scripts/build-core.mjs cangjie",
+    "test:parity": "npm run build:contracts && npm run build:host && node scripts/build-core.mjs typescript && npm run build:cangjie && node --test tests/contracts/engine-parity.mjs",
     "build:host": "tsc -p apps/host/tsconfig.json",
     "build:ui": "npm run build --workspace apps/ui",
     "start": "node scripts/workbench.mjs",

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { CoreClient } from '../../apps/host/dist/core/client.js';
 import { coreCommand } from '../../scripts/toolchain.mjs';
 import {validateContract} from '../../packages/contracts/dist/validate.js';
@@ -25,7 +25,7 @@ const observation = (action,result,extra={}) => ({actionId:action.actionId,attem
 const advance = (c,state,result,extra={}) => request(c,state.runId,{observation:observation(state.actions[0],result,extra)},'observation');
 async function evaluate(t,expr,result={},extra={}) {const c=client(t),s=clone(seed);s.steps=[s.steps[0]];s.steps[0].bindings={};s.assertions[0].expr=expr;const st=await start(c,s);return advance(c,st,result,extra);}
 
-test('valid template is accepted by actual Cangjie core', async t => {assert.equal((await validate(client(t))).valid,true);});
+test('valid template is accepted by the selected real core', async t => {assert.equal((await validate(client(t))).valid,true);});
 for (const [name,mutate,code] of [
   ['reject_unknown_operation',s=>s.steps[0].operationId='shell','UNKNOWN_OPERATION'],
   ['reject_unbounded_repeat',s=>s.steps[0].repeat={until:true},'UNSUPPORTED_FIELD'],
@@ -59,7 +59,7 @@ for(const [name,expr,result,want,code] of [
 
 for(const [name,extra] of [['identity_unknown',{identityVerified:false}],['incomplete_query',{queryComplete:false}],['acceptance_unknown',{acceptance:'unknown'}],['transport_timeout',{transportStatus:'timeout'}],['missing_evidence',{evidenceRefs:[]}]]) test(name,async t=>{const r=await evaluate(t,eq(field('created','a'),constant(1)),{a:1},extra);assert.equal(r.verdicts[0].status,'inconclusive');});
 
-test('save-result passes and records evidence, action identity and bindings',async t=>{const c=client(t);let st=await start(c);assert.equal(st.actions[0].bindings.title,'测试工单');st=await advance(c,st,{id:'ticket-1'});assert.equal(st.actions[0].bindings.id,'ticket-1');st=await advance(c,st,{title:'测试工单'});assert.equal(st.verdicts[0].status,'pass');assert.deepEqual(st.verdicts[0].ruleRef,seed.ruleRef);assert.ok(st.verdicts[0].evidenceRefs.length);assert.equal(st.verdicts[0].scope,'observation_validation');writeFileSync(new URL('../../docs/evidence/t1-roundtrip.json',import.meta.url),JSON.stringify(st,null,2)+'\n');});
+test('save-result passes and records evidence, action identity and bindings',async t=>{const c=client(t);let st=await start(c);assert.equal(st.actions[0].bindings.title,'测试工单');st=await advance(c,st,{id:'ticket-1'});assert.equal(st.actions[0].bindings.id,'ticket-1');st=await advance(c,st,{title:'测试工单'});assert.equal(st.verdicts[0].status,'pass');assert.deepEqual(st.verdicts[0].ruleRef,seed.ruleRef);assert.ok(st.verdicts[0].evidenceRefs.length);assert.equal(st.verdicts[0].scope,'observation_validation');mkdirSync('output/ui-refresh',{recursive:true});writeFileSync('output/ui-refresh/t1-roundtrip.json',JSON.stringify(st,null,2)+'\n');});
 test('independent_check_continues and check variables are isolated',async t=>{const c=client(t),s=clone(seed);s.checks.push('independent');s.steps.push({stepId:'other-query',checkId:'independent',operationId:'query',actorRef:'owner',bindings:{},output:'saved'});s.assertions.push({id:'other-title',checkId:'independent',expr:eq(field('saved','title'),constant('独立'))});let st=await start(c,s);const key=st.actions[0].isolationKey;st=await advance(c,st,{}, {queryComplete:false});assert.equal(st.actions[0].checkId,'independent');assert.notEqual(st.actions[0].isolationKey,key);assert.equal(st.actions[0].requiresBaseline,true);st=await advance(c,st,{title:'独立'});assert.deepEqual(st.verdicts.map(x=>x.status),['inconclusive','pass']);});
 test('unknown_action_rejected and duplicate observation does not advance twice',async t=>{const c=client(t);let st=await start(c);const obs=observation(st.actions[0],{id:'x'});const bad=await c.send({schemaVersion:1,messageId:'bad',runId:'run',kind:'observation',payload:{observation:{...obs,actionId:'forged'}}});assert.equal(bad[0].payload.code,'UNKNOWN_ACTION');st=await request(c,'run',{observation:obs},'observation','obs1');const retry=await request(c,'run',{observation:obs},'observation','obs1');assert.deepEqual(retry,st);const dup=await request(c,'run',{observation:obs},'observation','obs2');assert.equal(dup.actions.length,0);assert.equal(dup.code,'DUPLICATE_OBSERVATION');});
 test('cancel_stops_dispatch and late observations are ignored',async t=>{const c=client(t);const st=await start(c);const r=await request(c,'run',{},'cancel');assert.equal(r.state,'cancelled');assert.deepEqual(r.actions,[]);const late=await advance(c,st,{id:'x'});assert.equal(late.state,'cancelled');assert.deepEqual(late.actions,[]);});

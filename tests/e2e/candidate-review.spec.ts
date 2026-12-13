@@ -44,7 +44,7 @@ test('missing template becomes an inline reviewed plan; AI reference and saved e
     expect(new URL(page.url()).searchParams.get('page')).toBe('verify');
     expect(calls).toBe(1);
     await review.getByRole('textbox',{name:'适用条件',exact:true}).fill('人工限定：仅本地隔离的提交保存流程');
-    await page.getByRole('navigation',{name:'项目检查流程'}).getByRole('button',{name:/^2 /}).click();
+    await page.getByRole('navigation',{name:'项目检查流程'}).getByRole('button',{name:'项目概览',exact:true}).click();
     await expect(page.getByRole('dialog',{name:'审核说明尚未保存',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'留在本页',exact:true}).click();
     await expect(review.getByRole('textbox',{name:'适用条件',exact:true})).toHaveValue('人工限定：仅本地隔离的提交保存流程');

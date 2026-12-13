@@ -15,6 +15,7 @@ const browsers = [
 const report = {
   recordedAt: new Date().toISOString(), os: { type: os.type(), release: os.release(), arch: os.arch() },
   node: { executable: process.execPath, version: process.version },
+  engine: {selected:process.env.JIANSHI_ENGINE??'typescript',available:existsSync(resolve(root,'node_modules/typescript/bin/tsc')),typescriptBuilt:existsSync(resolve(root,'apps/core/dist/main.js'))},
   cjc: probe(resolve(sdk, 'bin/cjc.exe'), ['-v']),
   cjpm: probe(resolve(sdk, 'tools/bin/cjpm.exe'), ['-v']),
   stdx: { version: '1.0.5.1', path: stdx, found: existsSync(resolve(stdx, 'static/stdx/stdx.encoding.json.cjo')) },
@@ -22,9 +23,11 @@ const report = {
   playwrightInstalled: existsSync(resolve(root, 'node_modules/@playwright/test/package.json')),
   previewUnmodifiedRequired: true
 };
+report.engine.available = report.engine.available && (report.engine.selected === 'typescript' ||
+  (report.engine.selected === 'cangjie' && report.cjc.available && report.cjpm.available && report.stdx.found));
 console.log(JSON.stringify(report, null, 2));
 if (process.argv.includes('--record')) {
   mkdirSync(resolve(root, 'docs/evidence'), { recursive: true });
   writeFileSync(resolve(root, 'docs/evidence/environment.json'), JSON.stringify(report, null, 2) + '\n');
 }
-if (!report.cjc.available || !report.cjpm.available || !report.stdx.found || !/^v24\./.test(process.version)) process.exitCode = 1;
+if (!/^v24\./.test(process.version) || !report.engine.available) process.exitCode = 1;

@@ -16,7 +16,9 @@ async function load(){
   return {...await import(indexUrl.href),...await import(accessUrl.href),...await import(contractsUrl.href)};
 }
 async function setup(t){
-  const a=await load();const root=await mkdtemp(join(toolRoot,'output/s1-source/fixture-'));
+  const a=await load();
+  await mkdir(join(toolRoot,'output/s1-source'),{recursive:true});
+  const root=await mkdtemp(join(toolRoot,'output/s1-source/fixture-'));
   t.after(()=>rm(root,{recursive:true,force:true}));await cp(fixture,root,{recursive:true});
   return {a,root,async snapshot(options){return a.buildSourceSnapshot(root,'source-only',options)}};
 }

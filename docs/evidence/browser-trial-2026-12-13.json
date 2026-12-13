@@ -1,0 +1,201 @@
+{
+  "format": 1,
+  "date": "2026-12-13",
+  "sourceBase": "14a2babd6fd2d9091c8298f62ef8e6ad9e6ae42a",
+  "workspace": "local changes, no release",
+  "script": "scripts/verify-browser-sites.mjs",
+  "evidenceDirectoryId": "6b95ac63-5d3a-4de5-9378-73fb6e7f99c6",
+  "scope": "Offline Edge, copied pages, fixture faults, restored original files, no production endpoints. Quiz observations mapped to question numbers.",
+  "browser": "Microsoft Edge 159.0.4402.55",
+  "websites": [
+    {
+      "site": "shopping",
+      "source": [
+        {
+          "path": "shopping/shopping-list-finished.html",
+          "url": "https://github.com/mdn/learning-area/blob/main/javascript/apis/document-manipulation/shopping-list-finished.html",
+          "gitBlob": "da1f376fea2eb53b76603b46c907f60b20571bf0",
+          "bytes": 1438
+        }
+      ],
+      "planHash": "52649d35725879182f1d636853b8db59edd7408f1050076b77a6c3d9421409ac",
+      "runs": [
+        {
+          "phase": "original",
+          "site": "shopping",
+          "status": "pass",
+          "reason": "MATCH",
+          "sourceHash": "fab42081966c46e28df0e25e1d3f76ad329a2ba2faab38dd21bd3199c7bdb88a",
+          "screenshotHash": "b601a9a7bf2a1b8f7e3a002ec2d51f8ffdccc26f66499b964b837f54cb0fb5f8",
+          "id": "74edc470-bba0-4c0b-ac3e-8420fa0c57c9",
+          "elapsedMs": 7886,
+          "blocked": 0,
+          "importMs": 521,
+          "observed": "青柠"
+        },
+        {
+          "phase": "injected",
+          "site": "shopping",
+          "status": "fail",
+          "reason": "MISMATCH",
+          "sourceHash": "8d1edf664079af63488278a123b366262bceccc1cf8ef944fd503b51da40365d",
+          "screenshotHash": "274a418b9876cb7cca3ba6434e1d0b55780228c174d3976b6430879e2ed167eb",
+          "id": "6abefc62-142f-40b3-b467-1b509fb61404",
+          "parentRunId": "74edc470-bba0-4c0b-ac3e-8420fa0c57c9",
+          "elapsedMs": 3089,
+          "blocked": 0,
+          "importMs": 445,
+          "observed": "错误条目"
+        },
+        {
+          "phase": "restored",
+          "site": "shopping",
+          "status": "pass",
+          "reason": "MATCH",
+          "sourceHash": "fab42081966c46e28df0e25e1d3f76ad329a2ba2faab38dd21bd3199c7bdb88a",
+          "screenshotHash": "b601a9a7bf2a1b8f7e3a002ec2d51f8ffdccc26f66499b964b837f54cb0fb5f8",
+          "id": "5d421603-765b-4a57-94eb-f51e2e3d2479",
+          "parentRunId": "6abefc62-142f-40b3-b467-1b509fb61404",
+          "elapsedMs": 7823,
+          "blocked": 0,
+          "importMs": 437,
+          "observed": "青柠"
+        }
+      ]
+    },
+    {
+      "site": "water",
+      "source": [
+        {
+          "path": "water/index.html",
+          "url": "https://github.com/bradtraversy/50projects50days/blob/master/drink-water/index.html",
+          "gitBlob": "ca934e1c5a0366c1ad9889080901d46ccbd7a205",
+          "bytes": 1046
+        },
+        {
+          "path": "water/style.css",
+          "url": "https://github.com/bradtraversy/50projects50days/blob/master/drink-water/style.css",
+          "gitBlob": "f4580ab5e4ac94b52976cd3fbfda67fca2eebef2",
+          "bytes": 1685
+        },
+        {
+          "path": "water/script.js",
+          "url": "https://github.com/bradtraversy/50projects50days/blob/master/drink-water/script.js",
+          "gitBlob": "12143ae189afa199c1401a110157c4dbc6c38bbe",
+          "bytes": 1462
+        }
+      ],
+      "planHash": "1ee42f26731dcd8c9584c53c22a87da00825985a2987d8b3ec8e6a6fa30ab0a1",
+      "runs": [
+        {
+          "phase": "original",
+          "site": "water",
+          "status": "pass",
+          "reason": "MATCH",
+          "sourceHash": "37cb046c465648e5a08f7fdff745d7d0aba89510d83abca9ee7eb2b6b12d696c",
+          "screenshotHash": "afdb90241ef4f614dc55574857a3c91e9df365895e1cabd2e4ba3d859ec3b8be",
+          "id": "78611263-b690-46b1-b1cb-1258f3819d99",
+          "elapsedMs": 7854,
+          "blocked": 1,
+          "importMs": 472,
+          "observed": "1.75L"
+        },
+        {
+          "phase": "injected",
+          "site": "water",
+          "status": "fail",
+          "reason": "MISMATCH",
+          "sourceHash": "3d0c54fddafa51b0ae2c3e1925c2e6e4c2f3c6c4ab7701d81d132eb01d9a1c43",
+          "screenshotHash": "914325a59cb5773430684533efa5a636110555ae20228fa961e1122aaf639e88",
+          "id": "f9547029-ad51-48b2-9111-799115cb7fac",
+          "parentRunId": "78611263-b690-46b1-b1cb-1258f3819d99",
+          "elapsedMs": 9340,
+          "blocked": 1,
+          "importMs": 473,
+          "observed": "1.5L"
+        },
+        {
+          "phase": "restored",
+          "site": "water",
+          "status": "pass",
+          "reason": "MATCH",
+          "sourceHash": "37cb046c465648e5a08f7fdff745d7d0aba89510d83abca9ee7eb2b6b12d696c",
+          "screenshotHash": "afdb90241ef4f614dc55574857a3c91e9df365895e1cabd2e4ba3d859ec3b8be",
+          "id": "174aa155-a36e-44bd-b426-ad0145020528",
+          "parentRunId": "f9547029-ad51-48b2-9111-799115cb7fac",
+          "elapsedMs": 7783,
+          "blocked": 1,
+          "importMs": 443,
+          "observed": "1.75L"
+        }
+      ]
+    },
+    {
+      "site": "quiz",
+      "source": [
+        {
+          "path": "quiz/index.html",
+          "url": "https://github.com/florinpop17/10-projects-10-hours/blob/master/quiz-app/index.html",
+          "gitBlob": "5abb1c6947f4c742a8d0b30e98ab7e26bf71fb8a",
+          "bytes": 1947
+        },
+        {
+          "path": "quiz/style.css",
+          "url": "https://github.com/florinpop17/10-projects-10-hours/blob/master/quiz-app/style.css",
+          "gitBlob": "ea10cde8733bd0f4a2e44ae93a339c241d06c675",
+          "bytes": 1155
+        },
+        {
+          "path": "quiz/script.js",
+          "url": "https://github.com/florinpop17/10-projects-10-hours/blob/master/quiz-app/script.js",
+          "gitBlob": "c74625b3cd44ae37f8c6d94dadc7ad52c3ab707b",
+          "bytes": 2496
+        }
+      ],
+      "planHash": "e990fb62738e60b948fab811a0b7fea8e46e21d6ed413d47ea945e42c8e9c8a6",
+      "runs": [
+        {
+          "phase": "original",
+          "site": "quiz",
+          "status": "pass",
+          "reason": "MATCH",
+          "sourceHash": "0232d0cbe3cce5e5b56fa863a5e88dd5cf15367cd27a5aad1ccef92cb726e84e",
+          "screenshotHash": "894110c923486aad8b962f2ebf6c2c659a39d8e10fc759f89a2506eb4932feaf",
+          "id": "fa0f7567-1ce8-41e6-b9bd-c2e3209d4f02",
+          "elapsedMs": 7853,
+          "blocked": 1,
+          "importMs": 488,
+          "observedQuestion": 2
+        },
+        {
+          "phase": "injected",
+          "site": "quiz",
+          "status": "fail",
+          "reason": "MISMATCH",
+          "sourceHash": "46089f7ba53e4274c5199577d3fe8bebf168cecf7d50d9e91e1e3dafdb3a0dc5",
+          "screenshotHash": "18bec9dd3fb99949abd01c2ec7b08e173581afcabfe5b07a05ecb30220446abf",
+          "id": "96d8d1cd-3f19-49bc-bcd0-1ff72116248e",
+          "parentRunId": "fa0f7567-1ce8-41e6-b9bd-c2e3209d4f02",
+          "elapsedMs": 9379,
+          "blocked": 1,
+          "importMs": 430,
+          "observedQuestion": 1
+        },
+        {
+          "phase": "restored",
+          "site": "quiz",
+          "status": "pass",
+          "reason": "MATCH",
+          "sourceHash": "0232d0cbe3cce5e5b56fa863a5e88dd5cf15367cd27a5aad1ccef92cb726e84e",
+          "screenshotHash": "894110c923486aad8b962f2ebf6c2c659a39d8e10fc759f89a2506eb4932feaf",
+          "id": "bbcf2079-8f9a-4f34-a4c9-7450360be1ca",
+          "parentRunId": "96d8d1cd-3f19-49bc-bcd0-1ff72116248e",
+          "elapsedMs": 7983,
+          "blocked": 1,
+          "importMs": 463,
+          "observedQuestion": 2
+        }
+      ]
+    }
+  ]
+}

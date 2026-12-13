@@ -3,3 +3,6 @@
 /tests/fixtures/** text eol=lf
 /templates/** text eol=lf
 /apps/core/src/** text eol=lf
+/output/t10-comparison/initial/** text eol=lf
+/output/t10-comparison/repaired/** text eol=lf
+/output/t10-comparison/public-case.md text eol=lf

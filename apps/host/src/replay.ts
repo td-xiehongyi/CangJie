@@ -35,10 +35,10 @@ export function confirmPlan(input:Omit<ConfirmedPlan,'id'|'confirmedAt'> & {flow
   return structuredClone({id:randomUUID(),projectId:input.projectId,flow:input.flow,checks:input.checks,mapping:input.mapping,sourceHash:input.sourceHash,confirmedAt:new Date().toISOString()});
 }
 const freePort=availableLoopbackPort;
-export async function qualifyPlan(plan:ConfirmedPlan,registry:TemplateRegistry){
+export async function qualifyPlan(plan:ConfirmedPlan,registry:TemplateRegistry,core?:CoreClient){
   const checked=confirmPlan(plan); // Structural validation, never auto-confirm a pending rule.
   const templates=[];
-  for(const c of checked.checks){await assertCompiledRuleProject(c.rule,checked.projectId,checked.mapping,checked.sourceHash);const p=await registry.assertQualified(c.templateRef);if(digest({...c.rule,confirmation:'confirmed'})!==p.ruleHash)throw new Error('RULE_VERSION_MISMATCH');templates.push(p);}
+  for(const c of checked.checks){await assertCompiledRuleProject(c.rule,checked.projectId,checked.mapping,checked.sourceHash);const p=await registry.assertQualified(c.templateRef,core);if(digest({...c.rule,confirmation:'confirmed'})!==p.ruleHash)throw new Error('RULE_VERSION_MISMATCH');templates.push(p);}
   return templates;
 }
 export async function loadReplay(input:unknown,environment:RunEnvironment,registry:TemplateRegistry):Promise<{plan:ConfirmedPlan;parentRunId:string}>{

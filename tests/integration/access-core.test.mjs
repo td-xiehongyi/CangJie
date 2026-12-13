@@ -13,7 +13,7 @@ import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 
-test('actual Cangjie actions execute against isolated Express/SQLite and return evidence-backed verdict',async t=>{
+test('selected core actions execute against isolated Express/SQLite and return evidence-backed verdict',async t=>{
   const credentials=new CredentialSession();t.after(()=>credentials.close());
   credentials.set('core-http','owner','synthetic-owner');credentials.set('core-http','other','synthetic-other');
   const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;await new Promise(r=>server.close(r));

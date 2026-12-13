@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>青禾文具 · 购物车练习</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0;background:#f5f3eb;color:#172d23;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif }
+  main { margin:9vh auto;padding:20px;width:min(94%,820px) }
+  header { border-bottom:1px solid #cbd2c5;display:flex;align-items:center;justify-content:space-between;padding-bottom:20px }
+  h1,h2 { font:700 28px/1.45 SimSun,serif;margin:0 }
+  #cart-count { background:#215741;color:white;padding:3px 10px;border-radius:16px;font-variant-numeric:tabular-nums }
+  section { background:white;display:flex;align-items:center;gap:36px;margin:32px 0 22px;border-radius:14px;padding:32px;flex-wrap:wrap }
+  .product { display:grid;place-items:center;height:288px;flex:1 1 220px;background:#e3e9dc;border-radius:8px }
+  .book { background:#295f4c;width:142px;height:200px;transform:rotate(-12deg);border-left:8px solid #174435;border-radius:3px 9px 9px 3px;box-shadow:0 5px 0 #fff9ef,8px 16px 16px #14251940;color:#fae8b8;padding:18px;font:22px SimSun,serif;writing-mode:vertical-rl;letter-spacing:6px }
+  small { color:#536859 }
+  article { flex:1 1 230px }
+  article p { margin:18px 0 24px }
+  button { border:0;border-radius:7px;background:#215741;color:white;padding:12px 28px;cursor:pointer;font:inherit }
+  button:hover { background:#153e2f }
+</style>
+<main>
+  <header><h1>青禾文具</h1><div>购物车 <output id="cart-count">0</output> 件</div></header>
+  <section>
+    <div class="product" aria-hidden="true"><div class="book">山林手记</div></div>
+    <article>
+      <small>纸品 · 方格内页</small>
+      <h2>山林手记</h2>
+      <p>松绿硬封面 · A5 · 120 页</p>
+      <button type="button" id="add">加入购物车</button>
+    </article>
+  </section>
+  <small>本地练习页面。每点击一次，购物车应增加一件商品。刷新后从零开始。</small>
+</main>
+<script>
+  // 练习中故意保留的数量错误。请只在自己的练习副本中修正。
+  let quantity = 0;
+  document.querySelector('#add').addEventListener('click', () => {
+    quantity += 2;
+    document.querySelector('#cart-count').textContent = String(quantity);
+  });
+</script>
+</html>

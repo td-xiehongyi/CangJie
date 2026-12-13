@@ -33,5 +33,5 @@ for(const width of [1280,390])test(`inconclusive trial explains request rejectio
     await goStep(page,8);
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await mkdir('output/plan-preparation-20261016/trial-parameters/screenshots',{recursive:true});await progress.screenshot({path:`output/plan-preparation-20261016/trial-parameters/screenshots/paused-${width}.png`});
-  }finally{await host.close();}
+  }finally{await page.unrouteAll({behavior:'wait'});await host.close();}
 });

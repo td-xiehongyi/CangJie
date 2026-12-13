@@ -24,6 +24,20 @@ export const LOAD_PRESET=Object.freeze({maxVUs:4,maxIterations:10000,maxHostMemo
 export interface TargetLoadPlan extends TargetSettings {sourceRun:RunRecord;environment:RunEnvironment;registry:TemplateRegistry;directory?:string}
 export interface LoadRecord {id:string;projectId:string;sourceRunId:string;flow:RunRecord['flow'];status:'preflight'|'running'|'settling'|'completed'|'blocked'|'interrupted';verdict:'pass'|'fail'|'unknown';reason:string;startedAt:string;finishedAt?:string;target:TargetSettings;sourceHash:string;mappingHash:string;checks:RunRecord['plan']['checks'];data:RunEnvironment['data'];ledger:LedgerEntry[];metrics:ReturnType<typeof metrics>;settlement?:Settlement;copyId?:string;environment?:unknown;evidence:Record<string,unknown>;generator:{engine:string;dropped:number;iterations:number;exitCode?:number;limited:boolean};limitations:string[]}
 export interface StopResult {reason:string;settlement?:Settlement}
+// A compact comparison key keeps identities and data snapshots out of the workbench feed.
+export function summarizeLoad(record:LoadRecord){
+ const env=record.environment as {
+   baseline?:{summary?:{hash?:string}};
+   accounts?:{actorRef?:string;userId?:string;role?:string}[];
+ }|undefined;
+ const baseline=env?.baseline?.summary?.hash;
+ const accounts=env?.accounts;
+ const conditionHash=typeof baseline==='string'&&/^[a-f0-9]{64}$/.test(baseline)&&
+   Array.isArray(accounts)&&accounts.length&&accounts.every(row=>row?.actorRef&&row.userId&&row.role)
+   ?digest({baseline,actors:accounts.map(row=>[row.actorRef,row.userId,row.role]).sort((a,b)=>a[0]!.localeCompare(b[0]!))}):undefined;
+ return {...record,conditionHash,ledger:undefined,evidence:undefined,environment:undefined};
+}
+
 export interface LoadHandle {id:string;result:Promise<LoadRecord>;snapshot():LoadRecord;stop(reason:string):Promise<StopResult>}
 const integer=(v:unknown,min:number,max:number)=>Number.isSafeInteger(v)&&Number(v)>=min&&Number(v)<=max;
 export function validateTarget(p:TargetSettings,ruleIds:string[]){
@@ -69,7 +83,7 @@ export function startTargetLoad(input:TargetLoadPlan,mapping:MappingSpec):LoadHa
   const {confirmed,rate,durationSeconds,maxVUs,maxIterations,maxHostMemoryMb,settlementMs,latencyMs,errorRate,sustainedSamples,ratios}=input;
   const target=structuredClone({confirmed,rate,durationSeconds,maxVUs,maxIterations,maxHostMemoryMb,settlementMs,latencyMs,errorRate,sustainedSamples,ratios});
   const ledger:OperationLedger={entries:[],pending:new Set()},id=randomUUID(),store=new LoadStore(input.directory??join(projectRoot,'.local-data/loads'));
-  const record:LoadRecord={id,projectId:source.projectId,sourceRunId:source.id,flow:source.flow,status:'preflight',verdict:'unknown',reason:'',startedAt:new Date().toISOString(),target,sourceHash:source.plan.sourceHash,mappingHash:digest(boundMapping),checks:source.plan.checks,data:structuredClone(environment.data),ledger:ledger.entries,metrics:metrics([]),evidence:{},generator:{engine:'k6 constant-arrival-rate / loopback declarative executor',dropped:0,iterations:0,limited:false},limitations:['仅本机合成测试数据与当前源码、映射、固定模板条件。不能外推线上。','未测试更高负载，不寻找最大容量，不降载观察恢复。','操作率单位为业务实验/秒；按确认比例分配已选规则。每次实验使用独立intent/attempt并核对全部模板断言；不表示每条规则覆盖全部写操作。','完成等待包含宿主、仓颉、业务HTTP和核对开销；核对动作及含取证耗时单独记录；实际请求以HTTP证据为准。执行端受限只能报未知。','硬上限：并发实验数、实验总数、目标时长、宿主RSS；不是整个系统CPU/内存隔离。']};
+  const record:LoadRecord={id,projectId:source.projectId,sourceRunId:source.id,flow:source.flow,status:'preflight',verdict:'unknown',reason:'',startedAt:new Date().toISOString(),target,sourceHash:source.plan.sourceHash,mappingHash:digest(boundMapping),checks:source.plan.checks,data:structuredClone(environment.data),ledger:ledger.entries,metrics:metrics([]),evidence:{},generator:{engine:'k6 constant-arrival-rate / loopback declarative executor',dropped:0,iterations:0,limited:false},limitations:['仅本机合成测试数据与当前源码、映射、固定模板条件。不能外推线上。','未测试更高负载，不寻找最大容量，不降载观察恢复。','操作率单位为业务实验/秒；按确认比例分配已选规则。每次实验使用独立intent/attempt并核对全部模板断言；不表示每条规则覆盖全部写操作。','完成等待包含宿主、验证核心、业务 HTTP 和核对开销；核对动作及含取证耗时单独记录；实际请求以HTTP证据为准。执行端受限只能报未知。','硬上限：并发实验数、实验总数、目标时长、宿主RSS；不是整个系统CPU/内存隔离。']};
   let stopped=false,process:ChildProcess|undefined,env:TestEnvironment|undefined,queue=Promise.resolve(),slow=0,bad=0,watch:NodeJS.Timeout|undefined,killTimer:NodeJS.Timeout|undefined;
   const abort=new AbortController();
   const snapshot=()=>structuredClone({...record,metrics:metrics(ledger.entries)});
@@ -84,8 +98,9 @@ export function startTargetLoad(input:TargetLoadPlan,mapping:MappingSpec):LoadHa
       try{
         // Runtime support is proven before startup; unchanged full file hashes preserve that proof.
         assertLoadEnvironment(source,environment,{sourceHash:digest(await sourceFiles(environment.source))},boundMapping);
-        // Recheck this dispatched rule, including current qualification and disable state.
-        const [qualification]=await qualifyPlan({...source.plan,checks:[source.plan.checks[index]!]},input.registry),spec=qualification!.spec;
+        // Recheck every dispatch on its own process, including evidence and
+        // disable state. The process is never shared across iterations.
+        const [qualification]=await qualifyPlan({...source.plan,checks:[source.plan.checks[index]!]},input.registry,core),spec=qualification!.spec;
         let state:Transition=await command(core,entry.id,'start',{operation:'runTemplate',spec,rule:check.rule,capabilities,scope:{kind:'published_template',confirmed:true,qualification}});
         while(state.state==='running'){
           if(abort.signal.aborted)throw new Error('SETTLEMENT_DEADLINE');
@@ -103,7 +118,7 @@ export function startTargetLoad(input:TargetLoadPlan,mapping:MappingSpec):LoadHa
       if(entry.status==='fail')requestStop('business_error');
       if(phase==='target'){
         slow=latencyMs!==undefined&&entry.durationMs!>latencyMs?slow+1:0;
-        bad=errorRate!==undefined&&metrics(ledger.entries).errorRate>errorRate?bad+1:0;
+        bad=errorRate!==undefined&&metrics(ledger.entries,false).errorRate>errorRate?bad+1:0;
         if(slow>=sustainedSamples)requestStop('sustained_latency');if(bad>=sustainedSamples)requestStop('sustained_errors');
       }
       await persist();return entry;
@@ -165,7 +180,7 @@ export function startTargetLoad(input:TargetLoadPlan,mapping:MappingSpec):LoadHa
       }finally{await env.close();}}
       record.metrics=metrics(ledger.entries);
       if(record.status!=='blocked'){const decisionCore=new CoreClient({...coreCommand(),timeoutMs:5000});
-      try{const expected=rate*durationSeconds;const decision=await command(decisionCore,id,'start',{operation:'loadDecision',failed:record.settlement.failed,unknown:record.settlement.unknown,completed:!stopped,targetReached:record.metrics.started>=expected&&record.generator.iterations===record.metrics.completed&&source.checks.every(c=>ledger.entries.some(e=>e.phase==='target'&&e.ruleId===c.rule.id)),thresholdsConfirmed:latencyMs!==undefined&&errorRate!==undefined,generatorLimited:record.generator.limited,withinThresholds:record.metrics.p95Ms<=(latencyMs??0)&&record.metrics.errorRate<=(errorRate??0)});record.verdict=decision.status;}catch{record.verdict='unknown';if(!record.reason)record.reason='DECISION_UNAVAILABLE';else record.limitations.push('负载决策核心不可用，未作正式结论。');}finally{await decisionCore.close();}}
+      try{const expected=rate*durationSeconds;const decision=await command(decisionCore,id,'start',{operation:'loadDecision',failed:record.settlement.failed,unknown:record.settlement.unknown,completed:!stopped,targetReached:record.metrics.started>=expected&&record.metrics.distribution?.samples===record.metrics.completed&&record.generator.iterations===record.metrics.completed&&source.checks.every(c=>ledger.entries.some(e=>e.phase==='target'&&e.ruleId===c.rule.id)),thresholdsConfirmed:latencyMs!==undefined&&errorRate!==undefined,generatorLimited:record.generator.limited,withinThresholds:record.metrics.p95Ms<=(latencyMs??0)&&record.metrics.errorRate<=(errorRate??0)});record.verdict=decision.status;}catch{record.verdict='unknown';if(!record.reason)record.reason='DECISION_UNAVAILABLE';else record.limitations.push('负载决策核心不可用，未作正式结论。');}finally{await decisionCore.close();}}
       if(record.status!=='blocked')record.status='completed';record.finishedAt=new Date().toISOString();if(!record.reason)record.reason=latencyMs===undefined||errorRate===undefined?'OBSERVATION_ONLY':'target_finished';
       await queue;await store.write(id+'.json',snapshot(),true);
     }

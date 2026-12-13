@@ -40,7 +40,7 @@ export interface DiscoverySession {
   pendingResponse?:unknown;result?:BusinessOverview;unresolved:string[];selectedSuggestionId?:string;
   referencesValid:boolean;ownerPid?:number;
 }
-export const sourceLimits={excerptBytes:8192,fileBytes:2*1024*1024,searchResults:20,indexFiles:10000,indexBytes:64*1024*1024} as const;
+export const sourceLimits={fullFileBytes:80*1024,excerptBytes:8192,fileBytes:2*1024*1024,searchResults:20,indexFiles:10000,indexBytes:64*1024*1024} as const;
 export class SourceAccessError extends Error {
   constructor(public code:string,detail:string){super(`${code}: ${detail}`);this.name='SourceAccessError';}
 }
@@ -73,7 +73,7 @@ export function validateDiscoveryContract(name:'SourceSnapshot'|'SourceRef'|'Sou
   let valid=false;
   if(object(value)){
     if(name==='SourceRef')valid=ref(value);
-    if(name==='SourceExcerpt')valid=typeof value.text==='string'&&integer(value.bytes)&&Number(value.bytes)<=(value.kind==='full-file'?65536:sourceLimits.excerptBytes)&&(value.kind===undefined||value.kind==='full-file')&&ref(value.ref);
+    if(name==='SourceExcerpt')valid=typeof value.text==='string'&&integer(value.bytes)&&Number(value.bytes)<=(value.kind==='full-file'?sourceLimits.fullFileBytes:sourceLimits.excerptBytes)&&(value.kind===undefined||value.kind==='full-file')&&ref(value.ref);
     if(name==='SourceSnapshot')valid=string(value.id)&&string(value.projectId)&&string(value.root)&&hash(value.sourceHash)&&list(value.files,file)
       &&new Set((value.files as SourceFile[]).map(f=>f.path.toLowerCase())).size===(value.files as SourceFile[]).length
       &&list(value.indexIssues,s=>object(s)&&typeof s.path==='string'&&string(s.code)&&string(s.detail)&&(s.line===undefined||integer(s.line,1)));

@@ -1,0 +1,844 @@
+{
+  "date": "2026-12-13",
+  "project": "鉴实",
+  "base": "14a2babd6fd2d9091c8298f62ef8e6ad9e6ae42a",
+  "worktree": "main, local changes",
+  "baselineArchiveSha256": "dcd0e7b478a5ff1487b8c4226ea78c35a980e32c985e08178b288712fe640868",
+  "scope": "Local Windows development validation. Synthetic data and identities. Real Edge and local k6. No live model calls, participant scores, production targets or external release. Counts overlap. Log paths are local and ignored by Git.",
+  "fingerprint": {
+    "files": 195,
+    "sha256": "45c0c863c8c5386f494476ca8795c7e86306fadcf430aebed5a145e0bce89280",
+    "checks": [
+      {
+        "name": "qa-final",
+        "different": []
+      },
+      {
+        "name": "qa-complete",
+        "different": []
+      },
+      {
+        "name": "qa-workbench",
+        "different": []
+      },
+      {
+        "name": "qa-recheck",
+        "different": []
+      }
+    ],
+    "algorithm": "SHA-256 of sorted UTF-8 lines consisting of the hex SHA-256 of current file bytes, two spaces, repository path, LF. Includes tracked and nonignored apps/, scripts/, samples/, packages/, templates/ except .md, package.json, package-lock.json, root tsconfig files, Start-JianShi.cmd and main-version.json."
+  },
+  "tools": {
+    "os": "Windows_NT 10.0.26100 x64",
+    "node": "24.19.0",
+    "npm": "11.17.0",
+    "typescript": "5.9.3",
+    "playwright": "1.64.0",
+    "edge": "159.0.4402.55",
+    "k6": "2.3.0",
+    "previousCore": "Cangjie 1.0.5 / stdx 1.0.5.1"
+  },
+  "checks": [
+    {
+      "suite": "baselineChecks",
+      "path": "output/ui-refresh/baseline-v1/baseline-check.log",
+      "sha256": "39ca66d3f61dcda30ed9d0aa7b76632e7e0144b4d6e21cd98fb1a762ac935c73"
+    },
+    {
+      "suite": "baselineUnits",
+      "path": "output/ui-refresh/baseline-v1/baseline.log",
+      "sha256": "2cea1cbb416d58f61ca0da121f5bd498a9457f895334a8e38b9bf79e2de4a017",
+      "tests": 206,
+      "pass": 206,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 12491.7212
+    },
+    {
+      "suite": "baselineEdgeSubset",
+      "path": "output/ui-refresh/baseline-v1/baseline-edge.log",
+      "sha256": "3a60babf446c3087f833f3e92c0761ce4cf4d6100652b180a09fdd4440271667",
+      "passed": 8
+    },
+    {
+      "suite": "parity",
+      "path": ".local-tools/final-parity.log",
+      "sha256": "85a20b85f30954a00bd9c2e04c00f41287ff560ee102dd447da40ac39a26cbe0",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 1676.6885
+    },
+    {
+      "suite": "doctor",
+      "path": ".local-tools/final-doctor.log",
+      "sha256": "7df835985390263202a909ccdb4be0128b798a871ccb32cc799469e32330c40b"
+    },
+    {
+      "suite": "cleanCore",
+      "path": "output/ui-refresh/qa-final/cold.log",
+      "sha256": "9eabba669d5a8e8dceb4454bce263323efdd396f0724dee7745c081c85d48127"
+    },
+    {
+      "suite": "compiled",
+      "path": "output/ui-refresh/qa-final/check.log",
+      "sha256": "dbb6a99d817cd62f8600c53a9838de56802e8a61d34fed39322450a026454125"
+    },
+    {
+      "suite": "contractsUnits",
+      "path": "output/ui-refresh/qa-final/validation.log",
+      "sha256": "87019d93d08c62b0d23372e437b465ded73e6208f10996ff04049450ba2bf2fd",
+      "tests": 213,
+      "pass": 213,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 30370.8241
+    },
+    {
+      "suite": "numbered",
+      "path": "output/ui-refresh/qa-final/numbered.log",
+      "sha256": "d3c11c1b1563feae12b0ef7b331ad588d981046ef98a1394a7fc94accde40031",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 5202.4737
+    },
+    {
+      "suite": "extra",
+      "path": "output/ui-refresh/qa-final/supplementary.log",
+      "sha256": "ca3baccaf829577d15b9dd60c8cbfd4dd0c940d73c55cd50ec53d6ee53f54556",
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 11926.0395
+    },
+    {
+      "suite": "delivery",
+      "path": "output/ui-refresh/qa-final/delivery.log",
+      "sha256": "6bb7ffd7f7dc756b4c51b8541c6a5882a81cb4761b0fe6d711c492d4c013f607"
+    },
+    {
+      "suite": "realPages",
+      "path": "output/ui-refresh/public-sites/6b95ac63-5d3a-4de5-9378-73fb6e7f99c6/results.json",
+      "sha256": "7cd2ad797242130af5237a9fef2d986b70193c9248df5c45fa6b11de9f2ac14d"
+    },
+    {
+      "suite": "registryRecovery",
+      "path": "output/ui-refresh/qa-dispatch/recovery.log",
+      "sha256": "1f49f44eb12ba4f68b83fe4d0067dad7f04f1636bed885ff84ca1645d8064176",
+      "tests": 23,
+      "pass": 23,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 93806.9983
+    },
+    {
+      "suite": "fixedLoad",
+      "path": "output/ui-refresh/qa-dispatch/validation.log",
+      "sha256": "2a98c233fe48cb916eeabdcefc51e9d7d1ed4f4797b0f120c1c8d1d506eb8728",
+      "passed": 2
+    },
+    {
+      "suite": "startup",
+      "path": "output/ui-refresh/qa-start/startup-receipt.json",
+      "sha256": "14f229adf22b588382ab54c005c582cb0370c2fa03b1000afa8aeaf9a9f442f0"
+    },
+    {
+      "suite": "nodeServiceSuite",
+      "path": "output/ui-refresh/qa-full/validation.log",
+      "sha256": "32213d35761965fa2ab4ade0c6b032c24f5b01b89d5a88a12be251079d30632b",
+      "tests": 549,
+      "pass": 549,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 1527286.2478
+    },
+    {
+      "suite": "workbench",
+      "path": "output/ui-refresh/qa-workbench/validation.log",
+      "sha256": "b8ac9f98e733122a32a7e3b515dbb6ce5f9ea10f7245f4bf7a967ddb002fb7c4",
+      "passed": 86
+    },
+    {
+      "suite": "gallery",
+      "path": "output/ui-refresh/gallery-qa.json",
+      "sha256": "e0caa1032dabc26bdec35d39eac0b89533d7efa14119ca9fc67d3d105484962f"
+    },
+    {
+      "suite": "sampleRepeat1",
+      "path": "output/ui-refresh/qa-final/sample-unmodified-1.log",
+      "sha256": "796d99a94bbf697623e2c0e49db06ac3e2e719ab1d126d6e95904d729e3351d0",
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 14659.9065
+    },
+    {
+      "suite": "sampleRepeat2",
+      "path": "output/ui-refresh/qa-final/sample-unmodified-2.log",
+      "sha256": "948eb2c33c2c985bd6b0b4880990772c0ede8ca656b9c2e345de2ff194e24fdf",
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 14633.5913
+    },
+    {
+      "suite": "sampleRepeat3",
+      "path": "output/ui-refresh/qa-final/sample-unmodified-3.log",
+      "sha256": "db8bd207f8b1c055f22d5b5e7712c82139a3200c481f5c1395606377dd914e2d",
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 14814.4879
+    },
+    {
+      "suite": "finalSitesReplay",
+      "path": "output/ui-refresh/qa-final/output/ui-refresh/public-sites/ffda9381-7a65-409f-baab-a0c4b29bd838/results.json",
+      "sha256": "5557988d5b2124638592d6788e86ed10e1af5c7f2e6b921b223c856f7dd17c5f"
+    },
+    {
+      "suite": "finalCleanBuild",
+      "path": "output/ui-refresh/qa-recheck/check.log",
+      "sha256": "492e6076fc764f7ad61e66cca69976a407de2bc4b623c6dd7718f223b584c14a"
+    },
+    {
+      "suite": "completeSpecReport",
+      "path": "output/ui-refresh/qa-recheck/details.log",
+      "sha256": "e5d7888c119ff29613396103cabac8be915998f9c8f5279dd4a65b2cf655f619",
+      "tests": 619,
+      "pass": 619,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 1233264.6963
+    },
+    {
+      "suite": "completeNode",
+      "path": "output/ui-refresh/qa-recheck/validation.log",
+      "sha256": "0b0e76284940290f41e987c78af9e67236e06cb1ee9800b63f847168335c6961",
+      "tests": 619,
+      "pass": 619,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 1233264.6963
+    }
+  ],
+  "stageNotes": {
+    "nodeServiceSuite": "Before final UI text for fields, load and preflight. Same core and host. Final UI covered by completeNode, workbench, contractsUnits, extra and delivery.",
+    "startup": "Before final load labels, unchanged launcher, overview and settings.",
+    "completeNode": "75 test files, no parity SDK, real selected interpreter where supported. Includes additional workflow, browser, comparison and model-reliability suites.",
+    "beforeLoad": "Earlier run before isolated core dispatch reuse. Standard acceptance thresholds retained.",
+    "earlyNode": "Before final regression fixes. One failed and one cancelled entry in this earlier run.",
+    "firstExtended": "First run of all 75 files. One loopback fetch failed in ticket-duplicate. TAP counted the child and its enclosing group. The original error did not include the transport cause. Three unmodified 19-test sample suite runs and the separate full rerun did not reproduce it. Intermittence remains possible.",
+    "completeSpecReport": "Same invocation as completeNode. Adds the spec reporter for diagnostics without changing test inputs, timeouts or assertions.",
+    "finalSitesReplay": "Original, intentionally mutated and restored local copies of three public examples. The nine verdicts, observations, reason codes, source hashes, plan hashes and Edge version matched the first trial. These observations apply to the controlled local copies only.",
+    "delivery": "Isolated Windows runtime smoke and developer resources at the recorded manifest. This test ran with the same application sources as the final workspace. Later documentation and receipts are separate.",
+    "earlierAttempts": "Selected development failures are retained separately and are not added to the current checks. The Node regression and browser suites overlap in coverage."
+  },
+  "earlierAttempts": [
+    {
+      "suite": "beforeLoad",
+      "path": "output/ui-refresh/qa-edge/validation.log",
+      "sha256": "07a580cf19fface237a6dcc3aacb697d31717a7c51fd62e4687c8623e8ff1686",
+      "passed": 84,
+      "failed": 2
+    },
+    {
+      "suite": "earlyNode",
+      "path": "output/ui-refresh/full-rc1/validation.log",
+      "sha256": "e429aec01bfe9d676722cc32360bfcef348a34027cbbdb3e36f78eda8ec049d6",
+      "tests": 517,
+      "pass": 515,
+      "fail": 1,
+      "cancelled": 1,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 1390326.6771
+    },
+    {
+      "suite": "firstExtended",
+      "path": "output/ui-refresh/qa-complete/validation.log",
+      "sha256": "05ae69fa662fa65f1bf40b70b5ff385340162e8e876a47c8507bc7223c0d68af",
+      "tests": 619,
+      "pass": 617,
+      "fail": 2,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 1384627.0531
+    }
+  ],
+  "startup": {
+    "method": "Cold launch preparation, ephemeral port, headless Edge in place of desktop open. Two screens, keyboard navigation and button names only.",
+    "steps": [
+      "node_modules/typescript/bin/tsc -p packages/contracts/tsconfig.json",
+      "node_modules/typescript/bin/tsc -p apps/host/tsconfig.json",
+      "node_modules/typescript/bin/tsc -p samples/ticket/tsconfig.json",
+      "node_modules/typescript/bin/tsc -p samples/registration/tsconfig.json",
+      "node_modules/typescript/bin/tsc -p samples/status-ticket/tsconfig.json",
+      "node_modules/typescript/bin/tsc -p apps/ui/tsconfig.json",
+      "node_modules/vite/bin/vite.js build apps/ui",
+      "scripts/build-core.mjs typescript",
+      "scripts/workbench.mjs --open"
+    ],
+    "layouts": [
+      {
+        "screen": "overview",
+        "width": 1366,
+        "scrollWidth": 1366,
+        "horizontalOverflow": 0,
+        "interactive": 12,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "overview",
+        "width": 1280,
+        "scrollWidth": 1280,
+        "horizontalOverflow": 0,
+        "interactive": 12,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "overview",
+        "width": 1024,
+        "scrollWidth": 1024,
+        "horizontalOverflow": 0,
+        "interactive": 12,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "overview",
+        "width": 768,
+        "scrollWidth": 768,
+        "horizontalOverflow": 0,
+        "interactive": 12,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "overview",
+        "width": 412,
+        "scrollWidth": 412,
+        "horizontalOverflow": 0,
+        "interactive": 12,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "overview",
+        "width": 390,
+        "scrollWidth": 390,
+        "horizontalOverflow": 0,
+        "interactive": 12,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "overview",
+        "width": 360,
+        "scrollWidth": 360,
+        "horizontalOverflow": 0,
+        "interactive": 12,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "overview",
+        "width": 320,
+        "scrollWidth": 320,
+        "horizontalOverflow": 0,
+        "interactive": 12,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "settings",
+        "width": 1366,
+        "scrollWidth": 1366,
+        "horizontalOverflow": 0,
+        "interactive": 16,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "settings",
+        "width": 1280,
+        "scrollWidth": 1280,
+        "horizontalOverflow": 0,
+        "interactive": 16,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "settings",
+        "width": 1024,
+        "scrollWidth": 1024,
+        "horizontalOverflow": 0,
+        "interactive": 16,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "settings",
+        "width": 768,
+        "scrollWidth": 768,
+        "horizontalOverflow": 0,
+        "interactive": 16,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "settings",
+        "width": 412,
+        "scrollWidth": 412,
+        "horizontalOverflow": 0,
+        "interactive": 16,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "settings",
+        "width": 390,
+        "scrollWidth": 390,
+        "horizontalOverflow": 0,
+        "interactive": 16,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "settings",
+        "width": 360,
+        "scrollWidth": 360,
+        "horizontalOverflow": 0,
+        "interactive": 16,
+        "unnamedButtons": 0
+      },
+      {
+        "screen": "settings",
+        "width": 320,
+        "scrollWidth": 320,
+        "horizontalOverflow": 0,
+        "interactive": 16,
+        "unnamedButtons": 0
+      }
+    ],
+    "posts": 0,
+    "externalRequests": 0,
+    "scriptErrors": 0,
+    "edge": "159.0.4402.55"
+  },
+  "runtimeSmoke": {
+    "verifiedAt": "2026-12-13T14:22:02.890Z",
+    "node": "v24.19.0",
+    "platform": "win32",
+    "arch": "x64",
+    "files": 312,
+    "manifestSha256": "a119eeb4d9d48b4c46700c937f276da2e097231a64121d45eec8f3e9f1213b3a",
+    "contracts": {
+      "delivery": 1,
+      "contracts": 1,
+      "verificationPackage": 1
+    },
+    "engine": "typescript",
+    "developerResources": 19,
+    "productionOnly": true,
+    "decisions": [
+      "pass",
+      "fail",
+      "unknown"
+    ],
+    "dependencies": [
+      "express",
+      "ajv/dist/2020.js",
+      "playwright-core",
+      "typescript",
+      "@website-verification/contracts/schema",
+      "@website-verification/contracts/browser"
+    ],
+    "edge": "159.0.4402.55",
+    "cartObservation": [
+      "0",
+      "1",
+      "2"
+    ],
+    "webErrors": 0
+  },
+  "publicPages": "browser-trial-2026-12-13.json",
+  "finalPageReplay": {
+    "path": "output/ui-refresh/qa-final/output/ui-refresh/public-sites/ffda9381-7a65-409f-baab-a0c4b29bd838/results.json",
+    "matched": "9/9 site, sourceHash, planHash, observation, reason, status and browserVersion matched. Each retest is linked to its own previous run.",
+    "expected": [
+      "pass",
+      "fail",
+      "pass"
+    ],
+    "records": [
+      {
+        "site": "shopping",
+        "status": "pass",
+        "importMs": 486,
+        "elapsedMs": 7939,
+        "blocked": 0,
+        "id": "803f6e4f-5492-417a-97f4-f3795b337a74",
+        "screenshotHash": "b601a9a7bf2a1b8f7e3a002ec2d51f8ffdccc26f66499b964b837f54cb0fb5f8"
+      },
+      {
+        "site": "shopping",
+        "status": "fail",
+        "importMs": 505,
+        "elapsedMs": 3268,
+        "blocked": 0,
+        "id": "f04692f9-0fc8-49e2-9135-25bacef4e80b",
+        "parentRunId": "803f6e4f-5492-417a-97f4-f3795b337a74",
+        "screenshotHash": "274a418b9876cb7cca3ba6434e1d0b55780228c174d3976b6430879e2ed167eb"
+      },
+      {
+        "site": "shopping",
+        "status": "pass",
+        "importMs": 457,
+        "elapsedMs": 7786,
+        "blocked": 0,
+        "id": "1f0c40a9-a655-4c88-a42d-02884eb7acad",
+        "parentRunId": "f04692f9-0fc8-49e2-9135-25bacef4e80b",
+        "screenshotHash": "b601a9a7bf2a1b8f7e3a002ec2d51f8ffdccc26f66499b964b837f54cb0fb5f8"
+      },
+      {
+        "site": "water",
+        "status": "pass",
+        "importMs": 512,
+        "elapsedMs": 7951,
+        "blocked": 1,
+        "id": "8ea2a13d-ea14-4dd6-a5f5-aeea91c60c24",
+        "screenshotHash": "afdb90241ef4f614dc55574857a3c91e9df365895e1cabd2e4ba3d859ec3b8be"
+      },
+      {
+        "site": "water",
+        "status": "fail",
+        "importMs": 701,
+        "elapsedMs": 3321,
+        "blocked": 1,
+        "id": "5e3a667c-f3c6-4299-81ea-aff41d93479b",
+        "parentRunId": "8ea2a13d-ea14-4dd6-a5f5-aeea91c60c24",
+        "screenshotHash": "914325a59cb5773430684533efa5a636110555ae20228fa961e1122aaf639e88"
+      },
+      {
+        "site": "water",
+        "status": "pass",
+        "importMs": 496,
+        "elapsedMs": 7847,
+        "blocked": 1,
+        "id": "df50d5ba-f489-4cab-b4f0-ea8edafe78cb",
+        "parentRunId": "5e3a667c-f3c6-4299-81ea-aff41d93479b",
+        "screenshotHash": "afdb90241ef4f614dc55574857a3c91e9df365895e1cabd2e4ba3d859ec3b8be"
+      },
+      {
+        "site": "quiz",
+        "status": "pass",
+        "importMs": 508,
+        "elapsedMs": 7946,
+        "blocked": 1,
+        "id": "356018ab-4cc3-4b26-ae4e-ed715c51f375",
+        "screenshotHash": "894110c923486aad8b962f2ebf6c2c659a39d8e10fc759f89a2506eb4932feaf"
+      },
+      {
+        "site": "quiz",
+        "status": "fail",
+        "importMs": 510,
+        "elapsedMs": 3353,
+        "blocked": 1,
+        "id": "89742d96-a7d1-41ef-85fb-2430aff78f11",
+        "parentRunId": "356018ab-4cc3-4b26-ae4e-ed715c51f375",
+        "screenshotHash": "18bec9dd3fb99949abd01c2ec7b08e173581afcabfe5b07a05ecb30220446abf"
+      },
+      {
+        "site": "quiz",
+        "status": "pass",
+        "importMs": 488,
+        "elapsedMs": 7957,
+        "blocked": 1,
+        "id": "12fbca5d-a732-437e-bfa7-0204f82d7b84",
+        "parentRunId": "89742d96-a7d1-41ef-85fb-2430aff78f11",
+        "screenshotHash": "894110c923486aad8b962f2ebf6c2c659a39d8e10fc759f89a2506eb4932feaf"
+      }
+    ]
+  },
+  "load": {
+    "scenario": "4 full business checks per second for 8 seconds, 4 VUs, 3000 ms latency ceiling and 0% error target",
+    "before": [
+      {
+        "id": "a019477b-d820-4aa0-bb07-b69bc4773de0",
+        "verdict": "unknown",
+        "reason": "generator_limited",
+        "status": "completed",
+        "Rules": 3,
+        "Samples": 31,
+        "P50": 725,
+        "P99": 1206,
+        "Started": 31,
+        "Completed": 31,
+        "P95": 1111,
+        "Dropped": 2,
+        "Limited": true,
+        "Unknown": 0
+      },
+      {
+        "id": "cc15bf99-aa11-4a3b-82b4-4f78e7a83a30",
+        "verdict": "unknown",
+        "reason": "generator_limited",
+        "status": "completed",
+        "Rules": 4,
+        "Samples": 30,
+        "P50": 690,
+        "P99": 1304,
+        "Started": 30,
+        "Completed": 30,
+        "P95": 1163,
+        "Dropped": 2,
+        "Limited": true,
+        "Unknown": 0
+      }
+    ],
+    "focused": [
+      {
+        "id": "00c0d43a-4aaa-4058-864b-2cf37e932723",
+        "verdict": "pass",
+        "reason": "target_finished",
+        "status": "completed",
+        "Rules": 3,
+        "Samples": 32,
+        "P50": 306,
+        "P99": 812,
+        "Started": 32,
+        "Completed": 32,
+        "P95": 702,
+        "Dropped": 0,
+        "Limited": false,
+        "Unknown": 0
+      },
+      {
+        "id": "23dd7ddb-14c6-4171-bbbc-0c52cee85ff3",
+        "verdict": "pass",
+        "reason": "target_finished",
+        "status": "completed",
+        "Rules": 4,
+        "Samples": 32,
+        "P50": 233,
+        "P99": 679,
+        "Started": 32,
+        "Completed": 32,
+        "P95": 362,
+        "Dropped": 0,
+        "Limited": false,
+        "Unknown": 0
+      }
+    ],
+    "final": [
+      {
+        "id": "17f740b0-3d20-496d-9c10-f063a633fb34",
+        "verdict": "pass",
+        "reason": "target_finished",
+        "status": "completed",
+        "Rules": 3,
+        "Samples": 32,
+        "P50": 278,
+        "P99": 846,
+        "Started": 32,
+        "Completed": 32,
+        "P95": 726,
+        "Dropped": 0,
+        "Limited": false,
+        "Unknown": 0
+      },
+      {
+        "id": "ebec7373-be3b-41dc-bdb6-4c6925df5a7e",
+        "verdict": "pass",
+        "reason": "target_finished",
+        "status": "completed",
+        "Rules": 4,
+        "Samples": 32,
+        "P50": 346,
+        "P99": 745,
+        "Started": 32,
+        "Completed": 32,
+        "P95": 655,
+        "Dropped": 0,
+        "Limited": false,
+        "Unknown": 0
+      }
+    ]
+  },
+  "gallery": {
+    "photos": 20,
+    "checks": [
+      {
+        "width": 1440,
+        "photos": 20
+      },
+      {
+        "width": 768,
+        "photos": 20
+      },
+      {
+        "width": 390,
+        "photos": 20
+      },
+      {
+        "width": 320,
+        "photos": 20
+      }
+    ]
+  },
+  "recheck": {
+    "environment": {
+      "CANGJIE_NATIVE_S4": "1",
+      "engine": "typescript"
+    },
+    "build": "npm run check",
+    "run": "node --experimental-test-module-mocks --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter=spec --test-reporter-destination=details.log --test-concurrency=1 --test-timeout=180000 tests/browser/*.test.mjs tests/contracts/*.test.mjs tests/integration/*.test.mjs tests/unit/*.test.mjs"
+  },
+  "integrity": {
+    "testSources": {
+      "files": 156,
+      "sha256": "8c2e508e9aad7823001c73c897aa0fc6a0ac747c0cde827bba821e3f518b1927",
+      "nodeCount": 75,
+      "nodeSha256": "a7028818a50bf17ed8aaa8df0729571c7eaf16abfa35c06d2209b35455c999d3",
+      "edgeCount": 21,
+      "edgeSha256": "d0956b84c32d0b824bf7c8917231fda672ad6f140378921003fd06c0ea847ae8",
+      "copies": [
+        {
+          "stage": "qa-workbench",
+          "mismatch": []
+        },
+        {
+          "stage": "qa-final",
+          "mismatch": []
+        },
+        {
+          "stage": "qa-complete",
+          "mismatch": []
+        },
+        {
+          "stage": "qa-recheck",
+          "mismatch": []
+        }
+      ]
+    },
+    "reviewed": [
+      {
+        "path": "apps/core/src/",
+        "files": 10,
+        "byteExact": 10,
+        "crlfOnly": 0,
+        "modified": []
+      },
+      {
+        "path": "tests/reference/",
+        "files": 28,
+        "byteExact": 28,
+        "crlfOnly": 0,
+        "modified": []
+      },
+      {
+        "path": "tests/fixtures/",
+        "files": 18,
+        "byteExact": 18,
+        "crlfOnly": 0,
+        "modified": []
+      },
+      {
+        "path": "templates/",
+        "files": 4,
+        "byteExact": 4,
+        "crlfOnly": 0,
+        "modified": []
+      },
+      {
+        "path": "output/t10-comparison/",
+        "files": 14,
+        "byteExact": 13,
+        "crlfOnly": 1,
+        "modified": []
+      },
+      {
+        "path": "docs/evidence/",
+        "files": 34,
+        "byteExact": 0,
+        "crlfOnly": 34,
+        "modified": []
+      }
+    ],
+    "photoChecks": {
+      "files": 21,
+      "differences": []
+    },
+    "delivery": {
+      "manifest": "a119eeb4d9d48b4c46700c937f276da2e097231a64121d45eec8f3e9f1213b3a",
+      "files": 312,
+      "differences": []
+    },
+    "method": "Sorted tracked and nonignored paths under tests/ using the fingerprint algorithm. nodeCount covers *.test.mjs and edgeCount counts *.spec.ts files in the inventory. Reviewed groups compare tracked Git blobs to HEAD, docs/evidence/ limited to pre-existing JSON. CRLF-only differences are reported separately. The verification of the delivery covers the length and SHA-256 for every manifest entry. Photo checks include the index and all gallery images."
+  },
+  "cleanup": {
+    "testsFinished": true,
+    "installations": 35,
+    "tools": 31,
+    "logicalBytes": 6469790961,
+    "preserved": true,
+    "scope": "Only duplicate test node_modules and verified k6-v2.3.0-windows-amd64 copies. Directory junctions to workspace packages were unlinked without following their targets. The byte count is the sum of file lengths. Physical free space was not measured.",
+    "method": "Excluding the selected installations, compute SHA-256 on each retained file. Record remaining junctions without traversing them. Compare seven main dependency, tool, launcher and build files in each area. The same seven key files are included in both summaries. Area digests are local checks that include absolute paths. No paths outside the test installations were removed.",
+    "areas": [
+      {
+        "root": ".local-tools/baseline-14a2bab",
+        "installations": 1,
+        "tools": 1,
+        "logicalBytes": 159978449,
+        "unlinked": 3,
+        "before": {
+          "items": 2234,
+          "retainedOutputBytes": 61512819,
+          "sha256": "41F7F40BC3A503459FE99C93324DA920755DB30DE6AA7079EFCF890B793C9FB2"
+        },
+        "after": {
+          "items": 2234,
+          "retainedOutputBytes": 61512819,
+          "sha256": "41F7F40BC3A503459FE99C93324DA920755DB30DE6AA7079EFCF890B793C9FB2"
+        }
+      },
+      {
+        "root": "output/ui-refresh",
+        "installations": 34,
+        "tools": 30,
+        "logicalBytes": 6309812512,
+        "unlinked": 102,
+        "before": {
+          "items": 92261,
+          "retainedOutputBytes": 1497726353,
+          "sha256": "A8E86ABB8E86BA2C29D2AF92A0B9EC756E710626F9E36E6103C420670FB7DF06"
+        },
+        "after": {
+          "items": 92261,
+          "retainedOutputBytes": 1497726353,
+          "sha256": "A8E86ABB8E86BA2C29D2AF92A0B9EC756E710626F9E36E6103C420670FB7DF06"
+        }
+      }
+    ]
+  }
+}

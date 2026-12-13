@@ -20,7 +20,7 @@ test.beforeAll(async()=>{const registryDirectory=join(directory,'registry');awai
 test.afterAll(async()=>{await host?.close();});
 test('empty report does not invent runs; four pages respond at 1280, 768, 390',async({page})=>{
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
-  for(const width of [1280,768,390]){await page.setViewportSize({width,height:900});for(const section of ['project','verify','report','settings']){await page.goto(host.url+`/?page=${section}&state=published`);await expect(page.getByRole('heading',{level:1,name:section==='project'?/^01\s*选择项目$/:section==='verify'?/^02\s*确认检查$/:section==='report'?/^04\s*处理结果$/:'模型设置',exact:true})).toBeVisible();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`output/four-stage-20261017/regression/plan-preparation-20261016/regression/automated/workbench/screenshots/${section}-${width}.png`,fullPage:true});}}
+  for(const width of [1280,768,390]){await page.setViewportSize({width,height:900});for(const section of ['project','verify','report','settings']){await page.goto(host.url+`/?page=${section}&state=published`);await expect(page.getByRole('heading',{level:1,name:section==='project'?'选择项目':section==='verify'?'确认范围与预期':section==='report'?'结果与复测':'设置',exact:true})).toBeVisible();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`output/four-stage-20261017/regression/plan-preparation-20261016/regression/automated/workbench/screenshots/${section}-${width}.png`,fullPage:true});}}
   await page.goto(host.url+'/?page=report');await expect(page.getByRole('heading',{name:'尚无验证结果'})).toBeVisible();await expect(page.getByText('还没有运行记录。')).toBeVisible();
   await page.goto(host.url+'/?page=settings');await expect(page.getByLabel('模型名称',{exact:true})).toHaveValue('');await expect(page.getByLabel('API Key',{exact:true})).toHaveAttribute('type','password');
   await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'跳转到主要内容'})).toBeFocused();expect(await page.evaluate(()=>({local:localStorage.length,session:sessionStorage.length}))).toEqual({local:0,session:0});expect(errors).toEqual([]);
@@ -44,7 +44,7 @@ test('project form and session passwords survive scope edits; actual run and pac
 });
 test('scope and backend errors cannot become success by waiting',async({page})=>{
   await page.goto(host.url+`/?page=project&project=${projectId}`);await page.getByRole('button',{name:'核对条件并继续分析',exact:true}).count();
-  await page.getByRole('button',{name:'模型设置',exact:true}).click();await page.getByLabel('模型名称',{exact:true}).fill('');await page.getByRole('button',{name:'保存并调用模型检查连接',exact:true}).click();await expect(page.getByRole('alert')).toContainText('请先在模型设置中填写模型名称和密钥。');await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByRole('button',{name:'设置',exact:true}).click();await page.getByLabel('模型名称',{exact:true}).fill('');await page.getByRole('button',{name:'保存并调用模型检查连接',exact:true}).click();await expect(page.getByRole('alert')).toContainText('请先在模型设置中填写模型名称和密钥。');await expect(page.getByRole('alert')).toBeVisible();
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:'output/four-stage-20261017/regression/plan-preparation-20261016/regression/automated/workbench/screenshots/settings-failure.png',fullPage:true});
   await goStep(page,11);await page.getByRole('tab',{name:'方案与验证依据'}).click();await expect(page.getByRole('button',{name:'审核通过，保存为可复用方案',exact:true})).toHaveCount(0);
 });
@@ -82,7 +82,7 @@ test('failure and unknown reports come from real website observations and block 
 test('automatic accounts complete preparation without typing credentials',async({page})=>{
   await page.goto(host.url+'/?page=project&step=4');
   // Keep this scenario independent of the earlier synthetic model service.
-  await page.getByRole('button',{name:'模型设置',exact:true}).click();
+  await page.getByRole('button',{name:'设置',exact:true}).click();
   // Create a separate empty-config host so no model call can occur.
   const automatic=await startWorkbench({directory:join(directory,'automatic'),registryDirectory:join(directory,'registry'),port:0});
   try{

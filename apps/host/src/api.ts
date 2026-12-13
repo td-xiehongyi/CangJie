@@ -1,7 +1,7 @@
 import {mountJourneyRoutes} from './journey.js';
 import express from 'express';
 import {randomUUID,randomBytes,timingSafeEqual} from 'node:crypto';
-import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,stat} from 'node:fs/promises';
 import {replaceFile} from './artifacts/replace.js';
 import {join} from 'node:path';
 import type {Server} from 'node:http';
@@ -11,7 +11,7 @@ import {prepareCopy} from './projects/copy.js';
 import {bindMapping,mappingHash} from './execution/mapping.js';
 import type {RuleContract} from '@website-verification/contracts';
 import {inspectProject,digest,type ProjectProfile} from './projects/inspect.js';
-import {inspectSupport,createPracticeExample} from './projects/onboarding.js';
+import {inspectSupport,createPracticeExample,createCartExample} from './projects/onboarding.js';
 import {validateMapping,type HttpMapping} from './execution/mapping.js';
 import {CredentialSession} from './execution/session.js';
 import {ModelCredentials} from './model/credentials.js';
@@ -29,7 +29,7 @@ import {RunExecutor,confirmPlan,loadReplay,type RunRecord,type RunEnvironment,ty
 import {capabilities} from './validation/observations.js';
 import {loadValidationSuite} from './validation/reference-runner.js';
 import {projectRoot} from './validation/review.js';
-import {startTargetLoad,LoadStore,renderLoadReport,LOAD_PRESET,type LoadHandle} from './load/runner.js';
+import {summarizeLoad,startTargetLoad,LoadStore,renderLoadReport,LOAD_PRESET,type LoadHandle} from './load/runner.js';
 import {emptyWorkflow,writeWorkflow,reconcileWorkflow,type WorkflowDraft,type PreparationResult} from './projects/workflow.js';
 import {pickProjectDirectory} from './projects/folder-picker.js';
 import {currentDiscovery,DiscoveryStore} from './discovery/store.js';
@@ -43,6 +43,8 @@ import type {ProjectRuleRef} from '@website-verification/contracts/discovery';
 import {registerCompiledRule,loadCompiledValidationRule,assertCompiledRuleProject,type CompileGap} from './rules/compiler.js';
 import {validateSourceRefs} from './discovery/access.js';
 
+import {mountBrowserRoutes} from './browser/routes.js';
+import {mountWorkspace} from './workspace.js';
 interface Project {workflow?:WorkflowDraft;preparation?:PreparationResult;accountMode?:'automatic'|'manual';id:string;purpose:string;profile:ProjectProfile;mapping:HttpMapping;accounts:RunEnvironment['accounts'];data:RunEnvironment['data'];entries:ContextRequest['entries'];environmentHash:string;environmentConfirmed?:string;consent?:DisclosureConsent;analysis?:{status:string;code?:string;proposal?:unknown;budget?:BudgetUsage;environmentHash?:string};analysisHistory?:unknown[];candidateId?:string;candidateIds?:Record<string,string>;candidateHistory?:string[];draft?:RegistryDraft;reviewDrafts?:Record<string,RegistryDraft>}
 const ruleIds=['save-rule','duplicate-rule','permission-rule','title-update-rule'];
 export async function startWorkbench(options:{directory?:string;registryDirectory?:string;port?:number;uiDirectory?:string;pickDirectory?:(signal?:AbortSignal)=>Promise<string|null>}={}){
@@ -96,7 +98,10 @@ export async function startWorkbench(options:{directory?:string;registryDirector
   app.get('/api/session',(_req,res)=>res.json({token}));
   app.use('/api',(req,res,next)=>{const given=req.headers.authorization?.replace(/^Bearer /,'')??'';if(given.length!==token.length||!timingSafeEqual(Buffer.from(given),Buffer.from(token)))return void res.status(401).json({error:'SESSION_REQUIRED'});next();});
   const discoveryRoutes=mountDiscoveryRoutes(app,{store:discoveryStore,service:()=>discovery,config:()=>config,runtimeProject:id=>{const p=projects.get(id);return p?{directory:p.profile.root,name:p.profile.name}:undefined},runtimeProjects:()=>[...projects.values()].map(p=>({id:p.id,directory:p.profile.root}))});
-  const journey=mountJourneyRoutes(app,directory,async id=>{if(projects.has(id))return;await discoveryStore.getProject(id);});
+  const ensureProject=async (id:string)=>{validId(id);if(!projects.has(id))await discoveryStore.getProject(id);};
+  const journey=mountJourneyRoutes(app,directory,ensureProject);
+  const workspace=mountWorkspace(app,directory,ensureProject,()=>store.list());
+  const browserChecks=mountBrowserRoutes(app,directory,discoveryRoutes.sourceProject,text=>modelKeys.containsKey(text));
   const compilationGaps=new Map<string,CompileGap>();
   const requireRuleInput=(body:Record<string,unknown>)=>{if(['rule','contract','gates','cases','capabilities','validation','resources'].some(key=>key in body))throw new Error('INVALID_RULE_INPUT');};
   const exactRuleRef=(value:unknown,projectId:string,ruleId?:string):ProjectRuleRef=>{
@@ -130,6 +135,19 @@ export async function startWorkbench(options:{directory?:string;registryDirector
   };
   const projectRuleRoutes=mountProjectRuleRoutes(app,{store:projectRuleStore,discoveryStore,discovery:()=>discovery,ensureProject:async id=>{if(projects.has(id))return {directory:project(id).profile.root};try{return await discoveryStore.getProject(id)}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')throw new Error('PROJECT_NOT_FOUND');throw e}},capabilities:projectRuleCapabilities});
   app.post('/api/projects/:id/rules/:ruleId/compile',async(req,res)=>{requireRuleInput(req.body);if(Object.keys(req.body).some(k=>k!=='ruleRef'))throw new Error('INVALID_RULE_INPUT');const p=project(req.params.id),ref=exactRuleRef(req.body.ruleRef,p.id,req.params.ruleId);res.json(await compile(p,ref));});
+  app.get('/api/tools',async(_req,res)=>{
+    const found=(path:string)=>stat(path).then(info=>info.isFile(),()=>false);
+    const selected=process.env.JIANSHI_ENGINE??'typescript';
+    const engine=selected==='typescript'||selected==='cangjie'?selected:'unknown';
+    const candidates=[process.env['ProgramFiles(x86)'],process.env.ProgramFiles,process.env.LOCALAPPDATA]
+      .filter((dir):dir is string=>!!dir).map(dir=>join(dir,'Microsoft/Edge/Application/msedge.exe'));
+    const [engineBuilt,k6,edge]=await Promise.all([
+      engine!=='unknown'&&found(join(projectRoot,engine==='typescript'?'apps/core/dist/main.js':'apps/core/target/verification-core.exe')),
+      found(join(projectRoot,'.local-tools/k6-v2.3.0-windows-amd64/k6.exe')),
+      Promise.all(candidates.map(found)).then(values=>values.some(Boolean))
+    ]);
+    res.json({directory,node:process.version,engine,engineBuilt,k6,edge});
+  });
   app.get('/api/state',async(_req,res)=>{
     const catalog=await registry.matchReport(capabilities,rules),runs=await store.list();
     const local=new Map<string,{rules:Awaited<ReturnType<typeof executableRules>>;catalog:typeof catalog}>();let reconciled=false;
@@ -139,7 +157,7 @@ export async function startWorkbench(options:{directory?:string;registryDirector
     for(let i=0;i<runs.length;i++){const run=runs[i]!;if(run.status==='interrupted')runs[i]=active.get(run.id)?.record??await store.get(run.id);}
     for(const [id,r]of active){if(r.record){const index=runs.findIndex(v=>v.id===id);if(index<0)runs.push(r.record);else runs[index]=r.record;}}
     const {readdir}=await import('node:fs/promises');await mkdir(loads.directory,{recursive:true});const loadIds=new Set((await readdir(loads.directory)).filter(n=>/^[a-f0-9-]{36}(\.pending)?\.json$/.test(n)).map(n=>n.slice(0,36)));for(const id of activeLoads.keys())loadIds.add(id);
-    const loadRecords=await Promise.all([...loadIds].map(async id=>{const r=activeLoads.get(id)?.snapshot()??await loads.getLoad(id);return {...r,ledger:undefined,evidence:undefined,environment:undefined};}));
+    const loadRecords=await Promise.all([...loadIds].map(async id=>{const r=activeLoads.get(id)?.snapshot()??await loads.getLoad(id);return summarizeLoad(r);}));
     const sourceProjects=await discoveryRoutes.publicProjects();
     const projectRules=Object.fromEntries(await Promise.all([...new Set([...projects.keys(),...sourceProjects.map(p=>p.id)])].map(async id=>[id,await projectRuleRoutes.publicRules(id)])));
     const runtimeProjects=await Promise.all([...projects.values()].map(async p=>{
@@ -176,6 +194,10 @@ export async function startWorkbench(options:{directory?:string;registryDirector
     const runtime=projects.get(req.params.id);let source=runtime?.profile.root;
     if(!source){try{source=(await discoveryStore.getProject(req.params.id)).directory;}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')throw new Error('PROJECT_NOT_FOUND');throw e;}}
     res.json({projectId:req.params.id,...await inspectSupport(source)});
+  });
+  app.post('/api/examples/cart',async(req,res)=>{
+    if(req.body?.confirmed!==true||Object.keys(req.body).length!==1)throw new Error('EXAMPLE_COPY_NOT_CONFIRMED');
+    res.status(201).json(await createCartExample(projectRoot));
   });
   app.post('/api/examples/ticket',async(req,res)=>{
     if(req.body.confirmed!==true)throw new Error('EXAMPLE_COPY_NOT_CONFIRMED');
@@ -295,9 +317,14 @@ export async function startWorkbench(options:{directory?:string;registryDirector
     void h.result.finally(()=>activeLoads.delete(h.id)).catch(()=>{});res.status(202).json({loadId:h.id});
   });
   app.get('/api/loads/:id',async(req,res)=>{validId(req.params.id);res.json(activeLoads.get(req.params.id)?.snapshot()??await loads.getLoad(req.params.id));});
+  app.get('/api/loads/:id/summary',async(req,res)=>{
+    validId(req.params.id);
+    const r=activeLoads.get(req.params.id)?.snapshot()??await loads.getLoad(req.params.id);
+    res.json(summarizeLoad(r));
+  });
   app.get('/api/loads/:id/report',async(req,res)=>res.type('text/markdown').send(renderLoadReport(await loads.getLoad(req.params.id))));
   app.post('/api/loads/:id/stop',async(req,res)=>{const h=activeLoads.get(req.params.id);if(!h)throw new Error('LOAD_NOT_ACTIVE');res.json(await h.stop('manual_cancel'));});
-  const closeSecrets=async()=>{configRevision++;connectionController?.abort();folderController?.abort();await discovery.close();await Promise.allSettled([...preparations.values()]);await Promise.all([...activeLoads.values()].map(h=>h.stop('session_closed')));await Promise.all([...active.values()].map(a=>a.executor.stop()));await Promise.all([...active.values()].map(a=>a.promise));credentials.close();modelKeys.close();};
+  const closeSecrets=async()=>{configRevision++;connectionController?.abort();folderController?.abort();await browserChecks.close();await discovery.close();await Promise.allSettled([...preparations.values()]);await Promise.all([...activeLoads.values()].map(h=>h.stop('session_closed')));await Promise.all([...active.values()].map(a=>a.executor.stop()));await Promise.all([...active.values()].map(a=>a.promise));credentials.close();modelKeys.close();};
   app.post('/api/session/close',async(_req,res)=>{
     if(candidateJobs.size||preparations.size)throw new Error('MODEL_WORK_ACTIVE');
     await closeSecrets();
@@ -312,5 +339,5 @@ export async function startWorkbench(options:{directory?:string;registryDirector
   app.use(express.static(options.uiDirectory??join(projectRoot,'apps/ui/dist')));
   app.use((error:Error,_req:express.Request,res:express.Response,_next:express.NextFunction)=>{res.status(400).json({error:scrubSecrets(error.message)});});
   const server:Server=await listenLoopback(createServer(app),options.port??4317);origin=`http://127.0.0.1:${(server.address() as {port:number}).port}`;
-  return {url:origin,token,registry,store,close:async()=>{try{await closeSecrets();await saveQueue;}finally{await new Promise<void>((r,j)=>{server.close(e=>e?j(e):r());server.closeAllConnections();});}}};
+  return {url:origin,token,registry,store,close:async()=>{try{await closeSecrets();await saveQueue;}finally{await new Promise<void>((r,j)=>{server.close(e=>e?j(e):r());server.closeAllConnections();});workspace.close();}}};
 }

@@ -1,4 +1,4 @@
-import {prepareFullFileInput,fullInputLimits} from './full-input.js';
+import {prepareFullFileInput,prepareIndexInput,fullInputLimits} from './full-input.js';
 import type {Express} from 'express';
 import {basename,resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
@@ -44,7 +44,9 @@ export function mountDiscoveryRoutes(app:Express,options:{store:DiscoveryStore;s
   app.post('/api/projects/:id/discovery-input',async(req,res)=>{
     const p=await sourceProject(req.params.id);
     if(!p.scope||req.body.expectedRevision!==p.revision)throw new Error('ANALYSIS_CONFLICT');
-    const preview=await prepareFullFileInput(p.snapshot,p.scope,options.config(),req.body);
+    const preview=req.body.mode==='indexed'
+      ? prepareIndexInput(p.snapshot,p.scope,options.config())
+      : await prepareFullFileInput(p.snapshot,p.scope,options.config(),req.body);
     if(options.service().credentials.containsKey(JSON.stringify(preview)))throw new Error('SENSITIVE_FILE');
     res.json(preview);
   });

@@ -21,3 +21,13 @@ export async function createPracticeExample(projectRoot:string){
  await writeFile(join(target,'verification.json'),JSON.stringify({...profile.manifest,name},null,2));
  return {kind:'practice',name,directory:target};
 }
+
+export async function createCartExample(projectRoot:string){
+ const file='jianshi-cart.html';
+ const source=await readSourceFile(projectRoot,'samples/mini-store/'+file);
+ const name='购物车示例（练习副本）';
+ const target=join(projectRoot,'practice-projects',randomUUID(),name);
+ await mkdir(target,{recursive:true});
+ await writeFile(join(target,file),source,{flag:'wx'});
+ return {kind:'cart',name,directory:target};
+}

@@ -1,6 +1,7 @@
 import {mkdir,readFile,readdir,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import type {TemplateSpec,RuleContract,CapabilitySet,ValidationRecord,ReviewRecord} from '@website-verification/contracts';
+import type {CoreClient} from '../core/client.js';
 import {CandidateTask} from '../model/candidate.js';
 import {ModelCredentials} from '../model/credentials.js';
 import {digest} from '../projects/inspect.js';
@@ -45,11 +46,11 @@ export class TemplateRegistry {
     try{await immutable(path,draft);}catch(e){if((e as NodeJS.ErrnoException).code!=='EEXIST')throw e;if(digest(await readEnvelope(path))!==digest(draft))throw new Error('CORRUPT_DRAFT');}
     return structuredClone(draft);
   }
-  private async current(d:RegistryDraft):Promise<void>{
+  private async current(d:RegistryDraft,core?:CoreClient):Promise<void>{
     if(digest(draftBody(d))!==d.draftHash||digest(d.spec)!==d.candidateHash||digest(d.rule)!==d.ruleHash||d.validation.candidateHash!==d.candidateHash||d.validation.ruleHash!==d.ruleHash)throw new Error('STALE_CANDIDATE_OR_RULE');
     const suite=await loadValidationSuite(d.rule.id,d.rule.version);
     if(digest(suite.rule)!==d.ruleHash||suite.suiteHash!==d.validation.suiteHash)throw new Error('STALE_QUALIFICATION');
-    const validation=await registryCore({operation:'validateTemplate',spec:d.spec,capabilities:d.capabilities});
+    const validation=await registryCore({operation:'validateTemplate',spec:d.spec,capabilities:d.capabilities},core);
     if(!validation.valid||validation.interpreterVersion!==d.validation.interpreterVersion||d.trial.interpreterVersion!==validation.interpreterVersion)throw new Error('STALE_INTERPRETER_OR_TEMPLATE');
     if(await evidenceSeal(d.validation,d.trial)!==d.evidenceHash)throw new Error('STALE_EVIDENCE');
   }
@@ -74,13 +75,13 @@ export class TemplateRegistry {
     if(p.status!=='published'||p.ref.id!==ref.id||p.ref.version!==ref.version||p.ref.hash!==ref.hash||p.draftHash!==ref.hash)throw new Error('VERSION_HASH_MISMATCH');
     if(digest(draftBody(p))!==p.draftHash)throw new Error('CORRUPT_PUBLICATION');return p;
   }
-  async assertQualified(ref:TemplateRef):Promise<PublishedTemplate>{
+  async assertQualified(ref:TemplateRef,core?:CoreClient):Promise<PublishedTemplate>{
     ref=structuredClone(ref);const p=await this.getVersion(ref);
     let disabled=false;
     try{const record=await readEnvelope<{ref:TemplateRef}>(this.disabledPath(ref));if(digest(record.ref)!==digest(ref))throw new Error('CORRUPT_DISABLE_RECORD');disabled=true;}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}
     if(disabled)throw new Error('VERSION_DISABLED');
-    await this.current(p);checkReview(p.review,p.draftHash,p.validation.recordRef??'');
-    await registryCore({operation:'checkQualification',draft:p,review:p.review,disabled:false});return p;
+    await this.current(p,core);checkReview(p.review,p.draftHash,p.validation.recordRef??'');
+    await registryCore({operation:'checkQualification',draft:p,review:p.review,disabled:false},core);return p;
   }
   async disableVersion(ref:TemplateRef,reason:string):Promise<void>{
     ref=structuredClone(ref);

@@ -12,6 +12,20 @@ function fixture(){
   {actionId:'after',result:{priority:'high',title:'新标题'},evidenceRefs:['e:after']}
  ]};
 }
+test('result labels stay with each recorded operation instead of combining project fields',()=>{
+ const c=fixture(),v={assertionRef:'title',checkId:'edit',status:'pass',evidenceRefs:['e:after']};
+ c.template.steps.find(s=>s.output==='after').operationId='query';
+ const ticket={resultBindings:{query:{title:['items','0','title'],priority:['items','0','priority']}}};
+ const registration={resultBindings:{query:{title:['entries','0','displayName'],priority:['entries','0','track']}}};
+ assert.equal(report.differenceFor(c,v,ticket).field,'标题');
+ assert.equal(report.differenceFor(c,v,registration).field,'姓名');
+ assert.equal(report.resultFieldLabel('priority',ticket),'优先级');
+ assert.equal(report.resultFieldLabel('priority',registration),'组别');
+ const mixed={resultBindings:{query:registration.resultBindings.query,create:ticket.resultBindings.query}};
+ assert.equal(report.differenceFor(c,v,mixed).field,'姓名');
+ assert.equal(report.resultFieldLabel('title',mixed),'提交内容');
+ assert.equal(report.differenceFor(c,v).field,'提交内容');
+});
 test('differences name the before and exact intermediate values without taking a later restored value',()=>{
  assert.equal(typeof report.differenceFor,'function','result differences are missing');
  const c=fixture(),v={assertionRef:'priority',checkId:'edit',status:'fail',evidenceRefs:['e:before','e:closed','e:after']},snapshot=JSON.stringify(c);

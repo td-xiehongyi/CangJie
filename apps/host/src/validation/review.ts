@@ -8,7 +8,10 @@ import {command} from './observations.js';
 import {digest} from '../projects/inspect.js';
 
 export const projectRoot=fileURLToPath(new URL('../../../../',import.meta.url));
-export async function registryCore(payload:Record<string,unknown>):Promise<any>{
+export async function registryCore(payload:Record<string,unknown>,ownedCore?:CoreClient):Promise<any>{
+  // A load iteration owns a dedicated process. Validation and qualification
+  // still run on every dispatch, each with a fresh command and no cached verdict.
+  if(ownedCore)return command(ownedCore,randomUUID(),'start',payload);
   const {coreCommand}=await import(pathToFileURL(join(projectRoot,'scripts/toolchain.mjs')).href);
   const core=new CoreClient({...coreCommand(),timeoutMs:5000});
   try{return await command(core,randomUUID(),'start',payload);}finally{await core.close();}

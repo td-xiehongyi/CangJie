@@ -24,13 +24,13 @@ test('whole-project materials refresh locally after reload without model dispatc
  await expect(page.getByRole('button',{name:'同意发送并开始分析',exact:true})).toBeDisabled();
  expect(localChecks).toBe(1);expect(dispatched).toBe(0);
  await page.reload();await expect(page.getByRole('region',{name:'待发送材料',exact:true})).toHaveCount(0);
- // Reading again refreshes the current whole-project scope; it never sends a cached manifest.
+ // Reindexing keeps the user's last restriction. It must never silently expand to the whole project.
  const latestResponse=await fetch(host.url+`/api/projects/${p.id}/discovery-scope`,{headers:{authorization:`Bearer ${host.token}`}}),latest=await latestResponse.json();
  await req(`/projects/${p.id}/discovery-scope`,{expectedRevision:latest.revision,allowedPaths:['src'],excludedPaths:[],includeProjectTests:false});
  await page.reload();await page.getByRole('button',{name:'读取项目',exact:true}).click();
  await expect(page.getByRole('heading',{name:'确认发送项目',exact:true})).toBeVisible();
  const currentResponse=await fetch(host.url+`/api/projects/${p.id}/discovery-scope`,{headers:{authorization:`Bearer ${host.token}`}}),current=await currentResponse.json();
- expect(current.revision).toBeGreaterThan(latest.revision);expect(current.scope.allowedPaths).toEqual(['.']);expect(current.scope.includeProjectTests).toBe(true);
+ expect(current.revision).toBeGreaterThan(latest.revision);expect(current.scope.allowedPaths).toEqual(['src']);expect(current.scope.includeProjectTests).toBe(false);expect(current.snapshot.files.every((f:any)=>f.path.startsWith('src/'))).toBe(true);
  expect(localChecks).toBe(2);expect(dispatched).toBe(0);
  for(const width of [1280,390]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:`output/flow2-implementation-20261015/preview-${width}.png`,fullPage:true});}
  }finally{await page.unrouteAll({behavior:'wait'});await host.close()}

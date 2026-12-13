@@ -1,4 +1,4 @@
-import {prepareFullFileInput,type FullAnalysisInput} from './full-input.js';
+import {prepareFullFileInput,prepareIndexInput,type FullAnalysisInput} from './full-input.js';
 import {resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {ModelProvider,type ModelConfig,type ModelRequest} from '../model/provider.js';
@@ -23,11 +23,15 @@ export class DiscoveryService {
   }
   private key(id:string){return resolve(this.store.path(id))}
   active(){return [...jobs.values()].some(j=>j.service===this)}
-  async createDiscovery(snapshot:SourceSnapshot,scope:AnalysisScope,input?:FullAnalysisInput):Promise<DiscoverySession>{
+  async createDiscovery(snapshot:SourceSnapshot,scope:AnalysisScope,input?:FullAnalysisInput|{mode:'indexed';manifestHash:string}):Promise<DiscoverySession>{
     if(this.credentials.containsKey(JSON.stringify(snapshot)))throw new Error('SENSITIVE_FILE');
     scopedSourceFiles(snapshot,scope);if(!scope.confirmedAt||!Number.isFinite(Date.parse(scope.confirmedAt)))throw new Error('SENDING_NOT_CONFIRMED');
     const config=this.config();if(serviceUrl(scope.serviceUrl)!==serviceUrl(config.serviceUrl))throw new Error('SERVICE_CONFIRMATION_REQUIRED');if(!config.model)throw new Error('MODEL_REQUIRED');
-    const full=input?await prepareFullFileInput(snapshot,scope,config,input):undefined;
+    if (input?.mode==='indexed') {
+      const preview=prepareIndexInput(snapshot,scope,config);
+      if(preview.manifestHash!==input.manifestHash)throw new Error('SCOPE_CONFIRMATION_REQUIRED');
+    }
+    const full=input&&input.mode!=='indexed'?await prepareFullFileInput(snapshot,scope,config,input):undefined;
     if(full&&input?.manifestHash!==full.manifestHash)throw new Error('SCOPE_CONFIRMATION_REQUIRED');
     if(full&&this.credentials.containsKey(JSON.stringify(full)))throw new Error('SENSITIVE_FILE');
     const session:DiscoverySession={id:randomUUID(),projectId:snapshot.projectId,revision:0,snapshotId:snapshot.id,scopeHash:scope.scopeHash,status:'draft',budget:{...new ModelBudget(this.preset).usage,inputBytes:0,sourceBytes:0},reads:full?.reads??[],audit:[],rounds:[],unresolved:[],referencesValid:true};

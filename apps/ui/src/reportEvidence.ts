@@ -33,7 +33,20 @@ export function comparisonFor(check:Data,verdict:Data):{expected:string;actual:s
   return {expected:display(expected),actual:display(actual),source:actualExpr.op==='field'?`${actualExpr.var}.${actualExpr.path.join('.')}`:'未取得对应字段'};
 }
 
-export function differenceFor(check:Data,verdict:Data){
+// Use the run's frozen bindings. An imported project's current mapping may
+// point to different fields after the user has repaired or reconnected it.
+export function resultFieldLabel(field:string,mapping?:Data,operationId?:string):string {
+ const bindings=mapping?.resultBindings;
+ const operations:Data[]=operationId?[bindings?.[operationId]]:Object.values(bindings??{});
+ const keys=new Set(operations.flatMap(op=>Array.isArray(op?.[field])?[op[field].at(-1)]:[]));
+ const bound=keys.size===1?[...keys][0]:undefined;
+ if(field==='title')return bound==='displayName'?'姓名':bound==='title'?'标题':'提交内容';
+ if(field==='priority')return bound==='track'?'组别':bound==='priority'?'优先级':'分类字段';
+ const labels:Record<string,string>={ownerId:'归属',status:'状态',items:'记录列表'};
+ return Object.hasOwn(labels,field)?labels[field]!:field;
+}
+
+export function differenceFor(check:Data,verdict:Data,mapping?:Data){
  const missing={field:verdict.assertionRef,before:'未取得',expected:'请参照本条预期规则',actual:'未取得',source:'未取得对应断言值',status:verdict.status};
  const expr=check.template?.assertions?.find((a:Data)=>a.id===verdict.assertionRef)?.expr;
  if(!expr||!['eq','neq'].includes(expr.op)||expr.args?.length!==2)return missing;
@@ -67,8 +80,8 @@ export function differenceFor(check:Data,verdict:Data){
   expectedArg=expr.args[beforeIndex];actualArg=expr.args[1-beforeIndex];before=display(read(expectedArg));
  }
  const expected=display(read(expectedArg)),field=actualArg.path?.at(-1)??verdict.assertionRef;
- const labels:Record<string,string>={title:'标题／姓名',priority:'优先级／组别',ownerId:'归属',status:'状态',items:'记录列表'};
- return {field:actualArg.op==='count'?'记录数量':labels[field]??field,before,expected:expr.op==='neq'?`应不同于 ${expected}`:expected,actual:display(read(actualArg)),source:`${source(expectedArg)} → ${source(actualArg)}`,status:verdict.status};
+ const op=steps.find(s=>s.output===actualArg.var)?.operationId;
+ return {field:actualArg.op==='count'?'记录数量':resultFieldLabel(field,mapping,op),before,expected:expr.op==='neq'?`应不同于 ${expected}`:expected,actual:display(read(actualArg)),source:`${source(expectedArg)} → ${source(actualArg)}`,status:verdict.status};
 }
 
 export function issueSummaryText(run:Data):string{
@@ -127,4 +140,74 @@ export function compareRuns(previous:Data|undefined,current:Data){
   return {ruleId,previousCheck:old,currentCheck:next,previous:old?.notExecuted?'未执行':previousOutcome?outcomeLabels[previousOutcome]:'未检查',current:next?.notExecuted?'未执行':currentOutcome?outcomeLabels[currentOutcome]:'未检查',conclusion,comparable};
  });
  return {available:true,reason:undefined,sourceChanged,mappingChanged,rows};
+}
+
+// Shareable text is built solely from known labels and bounded numbers. Never interpolate source text or local identifiers.
+const teamLabels=new Map([
+ ['save-rule','提交结果保存'],['duplicate-rule','重复提交不重复创建'],
+ ['permission-rule','账号之间权限隔离'],['title-update-rule','只改标题，优先级和所有者不变']
+]);
+const metric=(value:unknown)=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=Number.MAX_SAFE_INTEGER?String(Math.round(value)):'—';
+function publicCheck(check:Data,index:number){
+ const name=teamLabels.get(check.rule.id)??'自定义检查 '+(index+1);
+ const version=check.templateRef?.version;
+ return name+(Number.isSafeInteger(version)&&version>0?' v'+version:'');
+}
+// Historical comparisons require a full set of target iterations, timings and matched test conditions.
+export function comparableLoads(a:Data|undefined,b:Data){
+ const hash=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+ function complete(r:Data){
+   const n=r.target?.rate*r.target?.durationSeconds;
+   return r.status==='completed'&&r.verdict!=='unknown'&&r.generator?.limited===false&&r.generator.dropped===0&&
+     Number.isSafeInteger(n)&&n>0&&r.generator.iterations===n&&r.metrics?.started===n&&r.metrics?.completed===n&&
+     r.metrics?.distribution?.samples===n&&Number.isFinite(r.metrics?.p95Ms)&&Number.isFinite(r.metrics?.errorRate)&&
+     r.settlement?.unknown===0&&r.settlement.unfinished?.length===0&&
+     hash(r.sourceHash)&&hash(r.mappingHash)&&hash(r.conditionHash)&&r.data&&r.checks?.length&&
+     r.checks.every((c:Data)=>c.mode==='verify'&&c.rule?.id&&hash(c.templateRef?.hash));
+ }
+ const config=(r:Data)=>({source:r.sourceHash,mapping:r.mappingHash,conditions:r.conditionHash,
+   checks:r.checks,data:r.data,target:r.target});
+ return !!(a&&a.projectId===b.projectId&&a.id!==b.id&&complete(a)&&complete(b)&&same(config(a),config(b)));
+}
+
+export function teamSummary(run:Data,previous?:Data,loads:Data[]=[]){
+ const lines=['# 鉴实 · 业务验收摘要','',resultSummary(run).title,'','## 本次检查',''];
+ const groups=groupedChecks(run);
+ const checks=groups.flatMap(group=>group.checks);
+ checks.forEach((c,index)=>lines.push('- '+publicCheck(c,index)+' · '+(c.notExecuted?'未执行':outcomeLabels[checkOutcome(c)])));
+ if(!checks.length)lines.push('没有可展示的检查项。');
+ if(run.parentRunId){
+   const comparison=compareRuns(previous,run);
+   lines.push('','## 与原运行对照','');
+   if(!comparison.available)lines.push('缺少匹配的原运行，无法比较。');
+   else comparison.rows.forEach(row=>{
+     const c=row.currentCheck??row.previousCheck;
+     const label=row.currentCheck?publicCheck(c,checks.findIndex(item=>item.rule.id===row.ruleId)):teamLabels.get(row.ruleId)??'原有自定义检查';
+     lines.push('- '+label+' · '+row.previous+' → '+row.current+' · '+row.conclusion);
+   });
+ }
+ const related=loads.filter(l=>l.sourceRunId===run.id&&l.projectId===run.projectId);
+ if(related.length){
+   lines.push('','## 本轮关联的目标负载','');
+   for(const l of related){
+     const m=l.metrics;
+     const samples=m?.distribution?.samples;
+     lines.push('- '+(l.status==='completed'?'已结束':'未完整执行')+' · 已完成 '+metric(m?.completed)+' 次 · '+
+       (typeof samples==='number'&&samples>0?'P95 '+metric(m.p95Ms)+' ms':'没有可用的延迟样本'));
+   }
+ }
+ lines.push('','仅覆盖本次选择的规则与测试条件。完整证据请在本机核对。');
+ return lines.join('\n')+'\n';
+}
+export function pageTeamSummary(run:Data,previous?:Data){
+ const verdict=(s:unknown)=>s==='pass'?'通过':s==='fail'?'发现问题':'证据不足';
+ const lines=['# 鉴实 · 页面验收摘要','', '本次结论 · '+verdict(run.status),'',
+   '- 已记录 '+metric(run.evidence.length)+' 条操作证据','- 用时 '+metric(run.elapsedMs)+' ms'];
+ if(run.parentRunId){
+   const samePlan=previous&&previous.projectId===run.projectId&&previous.id===run.parentRunId&&
+     /^[a-f0-9]{64}$/.test(run.planHash)&&run.planHash===previous.planHash;
+   lines.push('',samePlan?'按同一方案复测 · '+verdict(previous.status)+' → '+verdict(run.status):'原方案缺失或标准不同，无法直接比较。');
+ }
+ lines.push('','仅验证选定文件的离线页面行为，未验证服务端或数据持久化。');
+ return lines.join('\n')+'\n';
 }

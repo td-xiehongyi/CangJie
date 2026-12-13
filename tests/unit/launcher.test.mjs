@@ -17,9 +17,9 @@ test('launcher and local-settings checks are included in release and all with ex
 test('launcher rebuilds an existing core before starting and refuses an unverifiable old core',async()=>{
  const {launch}=await load(),calls=[];await launch({nodeVersion:'24.0.0',root:'/project',exists:async()=>true,run:async(args)=>calls.push(args),log:()=>{}});
  assert.ok(calls.findIndex(a=>a[0]==='scripts/build-core.mjs')>=0);assert.ok(calls.findIndex(a=>a[0]==='scripts/build-core.mjs')<calls.findIndex(a=>a[0]==='scripts/workbench.mjs'));
- await assert.rejects(launch({nodeVersion:'24.0.0',root:'/project',sdk:'/missing-sdk',exists:async p=>!p.endsWith('cjc.exe'),run:async()=>{throw new Error('must not start');},log:()=>{}}),/CORE_REBUILD_REQUIRED/);
+ await assert.rejects(launch({nodeVersion:'24.0.0',root:'/project',engine:'cangjie',sdk:'/missing-sdk',exists:async p=>!p.endsWith('cjc.exe'),run:async()=>{throw new Error('must not start');},log:()=>{}}),/CORE_REBUILD_REQUIRED/);
 });
-test('missing core and SDK still permit source-only startup with an explicit warning',async()=>{
+test('default startup builds the TypeScript core without a native executable or SDK',async()=>{
  const {launch}=await load(),calls=[],logs=[];await launch({nodeVersion:'24.0.0',root:'/project',exists:async p=>!p.endsWith('cjc.exe')&&!p.endsWith('verification-core.exe'),run:async args=>calls.push(args),log:m=>logs.push(m)});
- assert.equal(calls.some(a=>a[0]==='scripts/build-core.mjs'),false);assert.equal(calls.at(-1)[0],'scripts/workbench.mjs');assert.ok(logs.some(m=>m.includes('核心')));
+ assert.ok(calls.some(a=>a[0]==='scripts/build-core.mjs'&&a[1]==='typescript'));assert.equal(calls.at(-1)[0],'scripts/workbench.mjs');assert.ok(logs.some(m=>m.includes('核心')));
 });

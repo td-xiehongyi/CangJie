@@ -137,16 +137,45 @@ test('source-only project can open manual runtime accounts without losing source
     await expect(page.getByLabel('用户甲账号',{exact:true})).toBeVisible();expect(errors).toEqual([]);expect(x.requests).toHaveLength(0);
   }finally{await x.close()}
 });
-test('whole project read includes tests and a second tab cannot send a stale preview',async({page,context})=>{
+test('a large project can disclose selected metadata then cited excerpts without sending unrelated files',async({page})=>{
+  const x=await setup((p,n)=>n===1?action([read('src/orders.ts',1,2)]):overview(p.files));
+  try {
+    await writeFile(join(x.root,'unrelated.txt'),'NEVER_SEND_THIS_MARKER'.repeat(6000));
+    const source=await x.request('/source-projects',{directory:x.root});
+    await page.goto(x.host.url+'/?page=project&step=2&project='+source.id);
+    await page.getByRole('button',{name:'读取项目',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('超出全文预算');
+    expect(x.requests).toHaveLength(0);
+    await page.getByText(/分析范围与方式/).click();
+    await page.getByRole('textbox',{name:'允许的目录或文件',exact:true}).fill('src');
+    await page.getByRole('textbox',{name:'排除的目录或文件',exact:true}).fill('src/storage.ts');
+    await page.getByLabel(/按需分析，先发送索引/).check();
+    await page.getByRole('button',{name:'读取项目',exact:true}).click();
+    await expect(page.getByRole('region',{name:'待发送材料'})).toContainText('先发送索引');
+    expect(x.requests).toHaveLength(0);
+    await page.getByRole('button',{name:'同意发送并开始分析',exact:true}).click();
+    await expect.poll(()=>x.requests.length).toBe(2);
+    expect(x.requests[0].payload.files).toEqual([]);
+    expect(x.requests[0].payload.index.map((f:any)=>f.path)).toEqual(['src/orders.ts','src/routes.ts']);
+    expect(x.requests[1].payload.files.map((f:any)=>f.path)).toEqual(['src/orders.ts']);
+    for (const r of x.requests) {expect(r.raw).not.toContain('NEVER_SEND_THIS_MARKER');expect(r.raw).not.toContain('README.md');}
+  } finally {await x.close();}
+});
+
+test('opt-in whole project read includes tests and a second tab cannot send a stale preview',async({page,context})=>{
   const x=await setup(complete);
   try{
     const p=await x.request('/source-projects',{directory:x.root});await page.goto(x.host.url+`/?page=project&step=2&project=${p.id}`);
 
     await mkdir(join(x.root,'tests'),{recursive:true});await writeFile(join(x.root,'tests/business.test.ts'),'// documented expectation: cancel restores inventory once');
+    await page.getByText(/分析范围与方式/).click();
+    const include=page.getByLabel('允许读取项目中的测试文件',{exact:true});
+    await expect(include).not.toBeChecked();
+    await include.check();
     await page.getByRole('button',{name:'读取项目',exact:true}).click();
     await expect(page.getByRole('region',{name:'待发送材料',exact:true})).toBeVisible();
     const source=(await x.request('/projects/'+p.id+'/discovery-scope'));expect(source.scope.allowedPaths).toEqual(['.']);expect(source.scope.includeProjectTests).toBe(true);expect(source.snapshot.files.some((file:any)=>file.path==='tests/business.test.ts')).toBe(true);
-    await page.getByRole('button',{name:'模型设置',exact:true}).click();
+    await page.getByRole('button',{name:'设置',exact:true}).click();
     await page.getByRole('button',{name:'返回：了解与分析业务',exact:true}).click();
     await expect(page.getByRole('heading',{name:'AI读取项目分析',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'读取项目',exact:true}).click();

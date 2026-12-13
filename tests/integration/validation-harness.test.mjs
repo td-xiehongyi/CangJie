@@ -15,7 +15,7 @@ test('independent controls cannot hide non-executable title defaults',async()=>{
   assert.equal(result.cases.length,0);
 });
 for(const [file,rule] of [['saved-result','save-rule'],['duplicate-submit','duplicate-rule'],['permission-isolation','permission-rule']]){
-  test(`${file}: real Cangjie observation and HTTP normal/defect/unknown controls`,async()=>{
+  test(`${file}: real core observation and HTTP normal/defect/unknown controls`,async()=>{
     const a=await api(),suite=await a.loadValidationSuite(rule),spec=await json(`templates/${file}.json`);
     const r=await a.validateAgainstSuite(spec,suite);records.push({name:file,record:r});
     assert.ok(Object.values(r.gateResults).every(Boolean),JSON.stringify(r));

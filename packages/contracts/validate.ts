@@ -2,7 +2,7 @@ import schema from './schema.json' with {type:'json'};
 
 type Schema = { $ref?:string; oneOf?:Schema[]; type?:string; const?:unknown; enum?:unknown[]; required?:string[]; properties?:Record<string,Schema>; additionalProperties?:boolean|Schema; items?:Schema; minItems?:number; maxItems?:number; minLength?:number; maxLength?:number; pattern?:string; minimum?:number; maximum?:number };
 const definitions = schema.$defs as unknown as Record<string,Schema>;
-/** Schema v1 structural validation only. Cangjie owns dependencies, budgets and business semantics. */
+/** Schema v1 structural validation only. The verification core owns dependencies, budgets and business semantics. */
 export function validateContract(name:string,value:unknown): {valid:boolean;issues:{path:string;code:string}[]} {
   const issues:{path:string;code:string}[]=[];
   const check=(s:Schema,v:unknown,path:string,depth:number):void=>{

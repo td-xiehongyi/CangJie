@@ -36,7 +36,7 @@ export const projectRulesApi={
 };
 export const ruleNames:Record<string,string>={'save-rule':'提交结果保存','duplicate-rule':'重复提交不重复创建','permission-rule':'账号之间权限隔离','title-update-rule':'只改标题，优先级和所有者不变'};
 export const statusNames:Record<string,string>={completed:'已完成',running:'进行中',preparing:'准备中',blocked:'受阻',paused:'已暂停',cancelled:'已停止',interrupted:'上次运行未完成',pass:'通过',fail:'发现问题',inconclusive:'无法验证',ready_for_review:'等待双重审核',draft:'草稿',rejected:'未获准入',needs_rule:'等待规则确认',needs_capability:'缺少能力',validating:'验证中',not_checked:'尚未检查',connected:'连接已通过',failed:'连接失败'};
-export type CommonProps={step?:number;state:Data;project?:Data;run?:Data;refresh:(signal?:AbortSignal)=>Promise<void>;act:(work:()=>Promise<void>)=>void;settingsReturn?:string;select:(projectId:string,runId?:string,page?:string)=>void};
+export type CommonProps={step?:number;busy?:boolean;state:Data;project?:Data;run?:Data;refresh:(signal?:AbortSignal)=>Promise<void>;act:(work:()=>Promise<void>)=>void;settingsReturn?:string;select:(projectId:string,runId?:string,page?:string)=>void};
 
 export function friendlyError(code:string):string{
   const messages:Record<string,string>={
@@ -47,8 +47,10 @@ export function friendlyError(code:string):string{
     INVALID_CAPABILITY_DECLARATION:'模型混淆了操作、角色或表达式名称，正在按公开格式要求修订。',
     CANDIDATE_RESTART_REQUIRED:'原任务已结束，不能继续修订。请点击“重新准备方案（新任务）”，核对范围和新预算后再开始。',
     CANDIDATE_RESTART_NOT_ALLOWED:'当前任务尚可继续或等待审核，不能替换为新任务。',
-    FULL_INPUT_TOO_LARGE:'项目文本超过完整分析输入上限，尚未发送。可导入独立子项目，或选择自行填写业务。',
-    EMPTY_ANALYSIS_INPUT:'02 没有可分析的授权文本文件，请检查范围和排除原因。',
+    FULL_INPUT_TOO_LARGE:'项目超出全文预算，尚未发送。可在分析范围中选择业务目录或改用按需分析。',
+    EMPTY_ANALYSIS_INPUT:'所选范围没有可分析的文件，请核对目录、排除项和测试文件选项。',
+    INDEX_TOO_LARGE:'本次索引超过请求预算。请只选择相关业务目录，再重新读取。',
+    INVALID_SCOPE:'请填入有效的项目相对路径，每行一个。',
     INVALID_ANALYSIS_INPUT:'02 请选择分析方式并填写有效提示词。',
     INVALID_JOURNEY:'03 测试目标无效，请核对请求率和1—300秒时长。',
     JOURNEY_CONFLICT:'测试目标已被另一页面更新。本页输入保留，请重新加载后核对。',

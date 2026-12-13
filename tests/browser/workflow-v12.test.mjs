@@ -18,21 +18,23 @@ test('numbered workbench preserves drafts, scopes goals and never auto-dispatche
  await page.goto(host.url);
  const nav=page.getByRole('navigation',{name:'项目检查流程'});
  await nav.getByRole('button').first().waitFor();
- assert.equal(await nav.getByRole('button').count(),4);
+ assert.equal(await nav.getByRole('button').count(),3);
  assert.equal(await nav.getByLabel('05内的自动子步骤').count(),0);
  await page.getByLabel('项目目录',{exact:true}).locator('visible=true').fill(source);
  await page.getByRole('button',{name:'导入源码',exact:true}).click();
  await page.waitForURL(/project=/);
  const pid=new URL(page.url()).searchParams.get('project');
- await nav.getByRole('button',{name:/^2 /}).click();await page.getByRole('navigation',{name:'当前阶段任务'}).locator('button[data-step="2"]').click();
+ await nav.getByRole('button',{name:'业务检查',exact:true}).click();await page.getByRole('navigation',{name:'当前阶段任务'}).locator('button[data-step="2"]').click();
  await page.getByRole('heading',{name:'AI读取项目分析',exact:true}).waitFor();
- await nav.getByRole('button',{name:/^3 /}).click();await page.getByRole('navigation',{name:'当前阶段任务'}).locator('button[data-step="5"]').click(); await page.waitForURL(/step=3/);
+ await nav.getByRole('button',{name:'业务检查',exact:true}).click();await page.getByRole('navigation',{name:'当前阶段任务'}).locator('button[data-step="5"]').click(); await page.waitForURL(/step=3/);
  assert.match(await page.getByRole('alert').innerText(),/请先确认至少一项检查/);
- await nav.getByRole('button',{name:/^2 /}).click();await page.getByRole('navigation',{name:'当前阶段任务'}).locator('button[data-step="2"]').click();
+ await nav.getByRole('button',{name:'业务检查',exact:true}).click();await page.getByRole('navigation',{name:'当前阶段任务'}).locator('button[data-step="2"]').click();
  await page.waitForURL(/step=2/);
 
  assert.equal(await page.getByRole('heading',{name:'自行填写业务',exact:true}).count(),1);
- assert.equal(await page.locator('.business-discovery textarea').count(),0);
+ assert.equal(await page.locator('.business-discovery textarea:visible').count(),0);
+ assert.equal(await page.locator('.business-discovery .scope-options textarea').count(),2);
+ assert.equal(await page.locator('.business-discovery textarea:not(.scope-options textarea)').count(),0);
  await page.getByRole('button',{name:'读取项目',exact:true}).click();
  await page.getByRole('button',{name:'查看完整文件清单与正文',exact:true}).click();
  await page.getByRole('dialog',{name:'查看完整文件清单与正文',exact:true}).waitFor();
@@ -60,7 +62,7 @@ test('numbered workbench preserves drafts, scopes goals and never auto-dispatche
  assert.equal(await page.getByLabel('测试目标',{exact:true}).inputValue(),'both');
  assert.equal(new URL(page.url()).searchParams.get('project'),pid);
  // Clicking the already-current step must not swallow the next navigation.
- await nav.getByRole('button',{name:/^2 /}).click();await page.getByRole('navigation',{name:'当前阶段任务'}).locator('button[data-step="3"]').click();
+ await nav.getByRole('button',{name:'业务检查',exact:true}).click();await page.getByRole('navigation',{name:'当前阶段任务'}).locator('button[data-step="3"]').click();
  await page.goto(host.url+`/?page=repair&step=12&project=${pid}`);
  await page.getByRole('heading',{name:'核对变化并复测',exact:true}).waitFor();
  await page.getByRole('button',{name:'查看说明与验证依据',exact:true}).click();assert.match(await page.getByRole('dialog').innerText(),/可选.*未启用/);await page.keyboard.press('Escape');
@@ -77,7 +79,7 @@ test('numbered workbench preserves drafts, scopes goals and never auto-dispatche
  await page.setViewportSize({width:1280,height:720});
  await mkdir('output/four-stage-20261017/regression/analysis-entry-20261016',{recursive:true});
  await page.screenshot({path:'output/four-stage-20261017/regression/analysis-entry-20261016/11-results.png',fullPage:true});
- await nav.getByRole('button',{name:/^2 /}).click();await page.getByRole('navigation',{name:'当前阶段任务'}).locator('button[data-step="2"]').click();
+ await nav.getByRole('button',{name:'业务检查',exact:true}).click();await page.getByRole('navigation',{name:'当前阶段任务'}).locator('button[data-step="2"]').click();
  await page.screenshot({path:'output/four-stage-20261017/regression/analysis-entry-20261016/02-analysis.png',fullPage:true});
  assert.equal(modelOrRunCalls,0,'navigation and configuration must not launch work');
  assert.deepEqual(errors,[]);

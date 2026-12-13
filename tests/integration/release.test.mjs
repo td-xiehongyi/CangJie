@@ -19,7 +19,11 @@ test('T9 delivery contains declared components, hashes and no development state'
   const manifest=await verifyPackage(directory);
   assert.equal(manifest.schemaVersion,1);
   assert.equal(manifest.platform,'win32-x64');
-  assert.ok(manifest.files.some(f=>f.path==='apps/core/target/verification-core.exe'));
+  assert.equal(manifest.dependencies.engine,'typescript');
+  assert.ok(manifest.files.some(f=>f.path==='apps/core/dist/main.js'));
+  assert.ok(manifest.files.some(f=>f.path==='samples/mini-store/jianshi-cart.html'));
+  assert.ok(manifest.files.some(f=>f.path==='apps/ui/vite.config.ts'));
+  assert.ok(!manifest.files.some(f=>f.path.endsWith('verification-core.exe')));
   assert.ok(manifest.files.some(f=>f.path==='apps/ui/dist/index.html'));
   assert.ok(manifest.files.some(f=>f.path==='packages/contracts/schema.json'));
   assert.ok(!manifest.files.some(f=>/^(?:\.local-data|node_modules|output)\//.test(f.path)));

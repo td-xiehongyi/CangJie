@@ -10,6 +10,10 @@ export function toolchainEnv() {
   env[pathKey] = [resolve(sdk, 'tools/lib'), resolve(sdk, 'tools/bin'), resolve(sdk, 'bin'), resolve(sdk, 'lib/windows_x86_64_cjnative'), resolve(sdk, 'runtime/lib/windows_x86_64_cjnative'), resolve(stdx, 'dynamic/stdx'), env[pathKey] ?? ''].join(delimiter);
   return env;
 }
-export function coreCommand() {
+export function coreCommand(engine = process.env.JIANSHI_ENGINE ?? 'typescript') {
+  if (engine === 'typescript') {
+    return { executable:process.execPath, args:[resolve(root,'apps/core/dist/main.js')], cwd:root, env:process.env };
+  }
+  if (engine !== 'cangjie') throw new Error('UNKNOWN_ENGINE');
   return { executable: resolve(root, 'apps/core/target/verification-core.exe'), args: [], cwd: root, env: toolchainEnv() };
 }

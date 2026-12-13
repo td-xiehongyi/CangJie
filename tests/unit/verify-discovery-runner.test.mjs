@@ -2,7 +2,7 @@ import test,{mock} from 'node:test';
 import assert from 'node:assert/strict';
 // Exercise the real verification script's dispatch without launching builds.
 // This checks runner configuration, not whether any suite passes.
-test('full verification includes state regressions and retains its fifteen-minute timeout',async()=>{
+test('full verification includes state regressions and retains individual deadlines inside the complete suite budget',async()=>{
   const calls=[];
   mock.module('node:child_process',{namedExports:{spawnSync(executable,args,options){calls.push({executable,args,options});return {status:0}}}});
   const argv=process.argv;process.argv=[process.execPath,'scripts/verify.mjs','all'];
@@ -11,5 +11,7 @@ test('full verification includes state regressions and retains its fifteen-minut
   assert.ok(tests.args.includes('tests/unit/discovery-state-race.test.mjs'));
   assert.ok(tests.args.includes('tests/integration/novice-entry.test.mjs'));
   assert.ok(tests.args.includes('--experimental-test-module-mocks'));
-  assert.equal(tests.options.timeout,900000);
+  assert.ok(tests.args.includes('tests/integration/browser-engine.test.mjs'));
+  assert.ok(tests.args.includes('--test-timeout=180000'));
+  assert.equal(tests.options.timeout,1800000);
 });

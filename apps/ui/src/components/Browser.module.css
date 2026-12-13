@@ -1,0 +1,43 @@
+.layout,.history { display:grid;align-items:start;gap:22px;grid-template-columns:minmax(0,1fr) minmax(260px,30%) }
+.layout fieldset { margin:0 }
+.editor :global(.form-grid) { column-gap:16px }
+.files { margin-top:6px }
+.files>div { max-height:260px;overflow:auto;padding:2px }
+.section { margin-top:22px;padding-top:20px;border-top:1px solid var(--rule) }
+.editor fieldset.section { margin-top:22px;padding-top:14px;border-top:1px solid var(--rule) }
+.section legend { font-weight:600;font-size:16px;padding-right:12px }
+.section h3 { margin-bottom:6px }
+.section>button { margin-top:16px }
+.section .action { margin-top:16px;padding:10px 16px 12px;border-radius:8px;border:1px solid var(--rule) }
+.action legend { font-size:13px;color:var(--indigo);padding:0 6px }
+.controls { display:grid;grid-template-columns:1fr 1fr 1.4fr 70px;gap:12px }
+.controls :global(.field) { margin:0 }
+.controls select { padding-inline:7px }
+.tools { display:flex;justify-content:flex-end;gap:12px;margin-top:12px;font-size:13px }
+.side { position:sticky;top:20px;background:var(--paper) }
+.side :global(.check) { padding:16px 0;margin-top:14px;border-top:1px solid var(--rule) }
+.side>button { width:100% }
+.history { grid-template-columns:minmax(240px,28%) minmax(0,1fr) }
+.result img { display:block;height:auto;width:100%;border:1px solid var(--rule);border-radius:8px;margin-bottom:12px }
+.result h2 { display:flex;align-items:center;gap:8px;text-wrap:balance }
+.result h2 svg { flex:none }
+.verdict { white-space:nowrap }
+.result[data-outcome=pass] h2 svg { color:var(--success) }
+.result[data-outcome=fail] h2 svg { color:var(--danger) }
+.result[data-outcome=unknown] h2 svg { color:var(--warning) }
+.result dl { margin-bottom:20px }
+.result dd { font-weight:600 }
+.workspace [role=status],.workspace [role=alert] { scroll-margin:24px }
+@media(max-width:1150px) {
+ .controls { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:950px) {
+ .layout,.history { grid-template-columns:minmax(0,1fr) }
+ .side { position:static }
+ .history aside { max-height:260px;overflow:auto }
+}
+@media(max-width:520px) {
+ .tools { justify-content:flex-start;gap:6px }
+ .section .action { padding:8px 12px }
+ .controls { grid-template-columns:minmax(0,1fr) }
+}

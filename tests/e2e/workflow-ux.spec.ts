@@ -26,10 +26,10 @@ test('cancel keeps preparation input; dialogs return focus; local model settings
  await detail.click();await page.getByRole('button',{name:'关闭详情',exact:true}).click();await expect(detail).toBeFocused();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
- await page.getByRole('button',{name:'模型设置',exact:true}).click();await page.getByLabel('模型名称',{exact:true}).fill('synthetic-unsent-model');
+ await page.getByRole('button',{name:'设置',exact:true}).click();await page.getByLabel('模型名称',{exact:true}).fill('synthetic-unsent-model');
  await page.getByRole('button',{name:'保存到本机',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'未发送连接检查'})).toBeVisible();
  await page.getByRole('button',{name:'返回：检查运行条件',exact:true}).click();await expect(consent).toBeChecked();expect(dispatches).toBe(0);
- await page.reload();await page.getByRole('button',{name:'模型设置',exact:true}).click();await expect(page.getByLabel('模型名称',{exact:true})).toHaveValue('synthetic-unsent-model');expect(dispatches).toBe(0);
+ await page.reload();await page.getByRole('button',{name:'设置',exact:true}).click();await expect(page.getByLabel('模型名称',{exact:true})).toHaveValue('synthetic-unsent-model');expect(dispatches).toBe(0);
  }finally{await host.close()}
 });
 test('result exports, optional repair cancel and explicit replay preserve original report',async({page})=>{

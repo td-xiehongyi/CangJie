@@ -1,21 +1,21 @@
 :root {
   --paper: #f7f5ef;
-  --paper-raised: #fffefa;
-  --paper-inset: #f2efe7;
-  --ink: #1c1f1e;
-  --ink-body: #3d403c;
-  --ink-soft: #6b6f6c;
+  --paper-raised: #fff;
+  --paper-inset: #f2f3f2;
+  --ink: #171f22;
+  --ink-body: #38444b;
+  --ink-soft: #5d696e;
   --ink-faint: #9a9c97;
-  --rule: #ded9cc;
-  --rule-soft: #ebe7dc;
-  --rule-hover: #c9c2b0;
+  --rule: #d9dcda;
+  --rule-soft: #e9ebe9;
+  --rule-hover: #bfc7c7;
   --vermilion: #b3382c;
   --vermilion-deep: #93301f;
   --bamboo: #3f6b4f;
-  --indigo: #34566b;
-  --amber-muted: #8a6a38;
+  --indigo: #254a61;
+  --amber-muted: #855a1c;
   --ochre: #8a6a38;
-  /* three workflow stages: A 测什么 / B 怎么测 / C 执行与结果 */
+  --accent-light: #eaf2f6;
   --stage-a: var(--bamboo);
   --stage-b: var(--indigo);
   --stage-c: var(--ochre);
@@ -30,7 +30,7 @@
   --muted: var(--ink-soft);
   --line: var(--rule);
   --surface: var(--paper-raised);
-  --font-body: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --font-body: "Source Han Sans SC", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
   --font-title: "Source Han Serif SC", "Noto Serif SC", SimSun, serif;
   --font-mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
   --shadow-paper: 0 1px 2px rgb(28 31 30 / 4%);

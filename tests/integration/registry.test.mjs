@@ -37,7 +37,7 @@ test('T5 registry: real validation, review binding, immutable publication and ve
   const draft=await registry.stageCandidate(task.id,metadata);
   const review={validationRef:candidate.validation.recordRef,businessConfirmation:'fixture-business-user',technicalReviewer:'fixture-developer',decision:'approve',time:new Date().toISOString(),scope:draft.draftHash};
   const publish=(r=review,record=candidate.validation,hash=candidate.candidateHash)=>registry.publishCandidate(hash,record,r);
-  await t.test('native core independently rejects failed gates, stale hashes, missing review and incomplete trial',async()=>{
+  await t.test('selected core independently rejects failed gates, stale hashes, missing review and incomplete trial',async()=>{
     const {registryCore}=await import('../../apps/host/dist/validation/review.js');
     for(const field of ['candidateHash','ruleHash'])await assert.rejects(registryCore({operation:'publishCandidate',draft:{...draft,[field]:'changed'},review}),/STALE/);
     for(const gate of ['static','coverage','observation','http','admitted'])await assert.rejects(registryCore({operation:'publishCandidate',draft:{...draft,validation:{...draft.validation,gateResults:{...draft.validation.gateResults,[gate]:false}}},review}),/VALIDATION_NOT_PASSED/);
@@ -55,6 +55,20 @@ test('T5 registry: real validation, review binding, immutable publication and ve
   await t.test('metadata change needs a fresh review',async()=>{const changed=await registry.stageCandidate(task.id,{...metadata,instructions:'Changed scope'});assert.notEqual(changed.draftHash,draft.draftHash);await assert.rejects(registry.publishCandidate(candidate.candidateHash,candidate.validation,{...review,scope:changed.draftHash,validationRef:'wrong'}),/REVIEW/);});
   const before=await readFile(task.path,'utf8');
   const published=await publish();
+  await t.test('an iteration-owned process rechecks both gates for every qualification',async()=>{
+    const {CoreClient}=await import('../../apps/host/dist/core/client.js');
+    const {coreCommand}=await import('../../scripts/toolchain.mjs');
+    const commands=[];
+    class CheckedCore extends CoreClient {
+      send(message){commands.push(message.payload.operation);return super.send(message);}
+    }
+    const core=new CheckedCore(coreCommand());
+    try {
+      for(let i=0;i<2;i++)assert.deepEqual((await registry.assertQualified(published.ref,core)).ref,published.ref);
+      assert.deepEqual(commands,['validateTemplate','checkQualification','validateTemplate','checkQualification']);
+    } finally {await core.close();}
+    await assert.rejects(registry.assertQualified(published.ref,core),/client closed/);
+  });
   await t.test('core-approved immutable version retains target business fail',async()=>{assert.equal(published.status,'published');assert.deepEqual(published.trial.verdicts.map(v=>v.status),['pass','fail','pass']);assert.deepEqual(published.metadata,metadata);assert.equal(await readFile(task.path,'utf8'),before);await assert.rejects(publish(),/VERSION_EXISTS/);});
   await t.test('rule mismatch and missing capabilities never match',async()=>{assert.equal((await registry.matchTemplates(capabilities,[suite.rule])).length,1);assert.equal((await registry.matchTemplates(capabilities,[{...suite.rule,invariants:['different rule same id']}])).length,0);assert.equal((await registry.matchTemplates({...capabilities,expressions:[]},[suite.rule])).length,0);assert.equal((await registry.matchTemplates(capabilities,[{...suite.rule,confirmation:'pending'}])).length,0);});
   const secondTask=await CandidateTask.create({rule:suite.rule,capabilities,context,consent:confirmDisclosure(await disclose(context),true),config:{serviceUrl,model:'deterministic-test-only',credentialRef}},keys);

@@ -74,7 +74,8 @@ test('executable and cwd with Chinese and spaces work without shell quoting', as
   const directory = resolve(root, '.local-tools/通信 测试');
   await mkdir(directory, { recursive: true });
   const executable = resolve(directory, '验证 核心.exe');
-  await copyFile(resolve(root, 'apps/core/target/verification-core.exe'), executable);
+  const {coreCommand} = await import('../../scripts/toolchain.mjs');
+  await copyFile(coreCommand().executable, executable);
   const client = await makeClient(t, { executable, cwd: directory });
   assert.equal((await client.send(envelope()))[0].payload.status, 'completed');
 });

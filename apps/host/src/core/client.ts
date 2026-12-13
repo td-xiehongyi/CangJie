@@ -1,5 +1,11 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 
+import { createRequire } from 'node:module';
+import { Ajv2020 } from 'ajv/dist/2020.js';
+
+const schema = createRequire(import.meta.url)('@website-verification/contracts/schema');
+const validEnvelope = new Ajv2020({ownProperties:true}).compile(schema.$defs.Envelope);
+
 export interface Envelope {
   schemaVersion: number;
   messageId: string;
@@ -80,7 +86,7 @@ export class CoreClient {
       if (Buffer.byteLength(line) > MAX_EVENT_BYTES) { this.fail(new Error('Protocol output frame exceeds 8 MiB')); return; }
       try {
         const event = JSON.parse(line) as CoreEvent;
-        if (!event || event.schemaVersion !== 1 || event.kind !== 'event' || !event.payload || !['running', 'completed', 'cancelled', 'error'].includes(event.payload.status)) throw new Error('Invalid event');
+        if (!validEnvelope(event) || event.kind !== 'event' || !['running', 'completed', 'cancelled', 'error'].includes(event.payload.status)) throw new Error('Invalid event');
         const pending = this.pending.get(event.messageId);
         if (!pending || pending.runId !== event.runId) throw new Error('Uncorrelated event');
         pending.events.push(event);

@@ -1,17 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,readFile,writeFile,readdir,symlink,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,writeFile,symlink,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join,resolve,relative,dirname} from 'node:path';
+import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import ts from 'typescript';
 import React from 'react';
-import {renderToStaticMarkup} from 'react-dom/server';
+import {renderToStaticMarkup,transpileUi} from '../support/render-ui.mjs';
 const root=resolve('.'),source=join(root,'apps/ui/src'),output=await mkdtemp(join(tmpdir(),'workflow-view-'));
 await symlink(join(root,'node_modules'),join(output,'node_modules'),process.platform==='win32'?'junction':'dir');
 test.after(()=>rm(output,{recursive:true,force:true}));
-async function transpile(dir){for(const e of await readdir(dir,{withFileTypes:true})){const p=join(dir,e.name);if(e.isDirectory()){await transpile(p);continue;}if(!/\.tsx?$/.test(e.name))continue;const out=join(output,relative(source,p).replace(/\.tsx?$/,'.mjs'));await mkdir(dirname(out),{recursive:true});const js=ts.transpileModule(await readFile(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2023,jsx:ts.JsxEmit.ReactJSX}}).outputText.replace(/(from\s+|import\s*)(['"])(\.\.?\/[^'"]+)\2/g,(_,prefix,q,spec)=>prefix+q+spec.replace(/\.tsx?$/,'')+'.mjs'+q);await writeFile(out,js);}}
-await transpile(source);
+await transpileUi(source,output);
 const {default:Report}=await import(pathToFileURL(join(output,'ReportView.mjs')));
 
 test('03 permits confirmed project business before compilation while pending or stale business stays blocked',async()=>{
@@ -24,14 +22,18 @@ test('03 permits confirmed project business before compilation while pending or 
  }
 });
 
-test('02 presents project AI and manual entry without scope or prompt forms, including after a failed analysis',async()=>{
+test('02 presents project AI and manual entry with collapsed file scope and no free-form prompt, including after a failed analysis',async()=>{
  const {default:Discovery}=await import(pathToFileURL(join(output,'components/BusinessDiscovery.mjs')));
  const props={project:{id:'p',name:'project'},state:{settings:{}},refresh:async()=>{},select:()=>{}};
  for(const session of [undefined,{id:'s',status:'failed',budget:{calls:1,tokens:20},reads:[],unresolved:['TRUNCATED_OUTPUT'],recovery:{allowed:true,message:'可继续'}}]){
   const html=renderToStaticMarkup(React.createElement(Discovery,{...props,project:{...props.project,discovery:session}}));
   assert.match(html,/>AI读取项目分析<\/h2>/);assert.match(html,/>自行填写业务<\/h2>/);
   assert.match(html,/>读取项目<\/button>/);assert.match(html,/>自行填写并确认业务<\/button>/);
-  assert.doesNotMatch(html,/<textarea|修改分析范围|重点关注什么/);
+  assert.match(html,/<details class="scope-options">/);
+  assert.match(html,/允许的目录或文件<textarea/);
+  assert.match(html,/排除的目录或文件<textarea/);
+  assert.equal(html.match(/<textarea/g)?.length,2);
+  assert.doesNotMatch(html,/重点关注什么/);
  }
 });
 
@@ -69,12 +71,20 @@ test('step11 does not mount a hidden second load-execution form',()=>{
  assert.doesNotMatch(html,/执行目标负载检查|核对目标与限制/);
 });
 
-test('selected report precedes history in reading order while an unselected report keeps the picker first',()=>{
+test('selected report keeps history collapsed while an unselected report keeps the picker first',()=>{
  const run={id:'r',projectId:'p',status:'completed',kind:'verification',flow:{title:'示例'},plan:{sourceHash:'h',mapping:{}},checks:[],uncovered:[],startedAt:'2026-10-15',events:[]};
  const props={step:11,project:{id:'p',sourceHash:'h',mapping:{}},state:{runs:[run],loads:[],catalog:{matches:[]}},refresh:async()=>{},act:()=>{},select:()=>{}};
  for(const selected of [true,false]){
   const html=renderToStaticMarkup(React.createElement(Report,{...props,run:selected?run:undefined}));
-  assert.equal(html.indexOf('id="report-panel-result"')<html.indexOf('>运行记录</h2>'),selected);
+  const history=html.indexOf('aria-label="运行记录"'),panel=html.indexOf('id="report-panel-result"');
+  assert.ok(panel>=0&&history>=0);
+  if(selected){
+   assert.match(html,/<details class="history-drop"><summary>查看运行历史<\/summary><aside/);
+   assert.ok(html.indexOf('</details>',history)<panel);
+  }else{
+   assert.doesNotMatch(html,/history-drop/);
+   assert.ok(history<panel);
+  }
  }
 });
 
@@ -89,7 +99,7 @@ test('actual runtime import handler remains on04 instead of jumping to01',async(
  const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
  const text=t=>Array.isArray(t)?t.map(text).join(''):t&&typeof t==='object'?text(t.props?.children):t??'';
  const selected=[];let pending;
- const props={step:4,state:{settings:{},catalog:{matches:[]}},refresh:async()=>{},act:fn=>pending=fn(),select:(...args)=>selected.push(args)};
+ const props={step:4,state:{runs:[],projects:[],settings:{},catalog:{matches:[]}},refresh:async()=>{},act:fn=>pending=fn(),select:(...args)=>selected.push(args)};
  const shell=Project(props),runtime=nodes(shell).find(n=>typeof n.type==='function'&&n.type.name==='RuntimeProjectView');
  assert.ok(runtime);
  const render=()=>{reset();return runtime.type(runtime.props)};
@@ -100,16 +110,18 @@ test('actual runtime import handler remains on04 instead of jumping to01',async(
  assert.deepEqual(selected,[['new-project',undefined,'step:4']]);
 });
 
-test('primary navigation has four stages and technical tasks stay in the current stage',async()=>{
+test('primary navigation has three workspaces and check tasks share the business workspace',async()=>{
  const {default:Journey}=await import(pathToFileURL(join(output,'components/WorkflowJourney.mjs')));
  const {default:Tasks}=await import(pathToFileURL(join(output,'components/WorkflowTasks.mjs')));
  const html=renderToStaticMarkup(React.createElement(Journey,{step:5}));
  assert.equal((html.match(/aria-current="step"/g)??[]).length,1);
- for(const title of ['选择项目','确认检查','运行检查','处理结果'])assert.match(html,new RegExp(title));
- assert.doesNotMatch(html,/06|07|08|独立验证方案|已完成|业务通过/);
+ for(const title of ['项目概览','业务检查','结果与复测'])assert.match(html,new RegExp(title));
+ assert.equal((html.match(/<button /g)??[]).length,3);
+ assert.doesNotMatch(html.replace(/<[^>]+>/g,''),/06|07|08|独立验证方案|已完成|业务通过/);
  const tasks=renderToStaticMarkup(React.createElement(Tasks,{step:5,state:{},project:{id:'p'}}));
  assert.match(tasks,/运行条件/);assert.match(tasks,/检查方法/);assert.match(tasks,/方案审核/);assert.match(tasks,/开始检查/);
- assert.doesNotMatch(tasks,/整理业务|确认范围与预期/);
+ assert.match(tasks,/业务来源/);assert.match(tasks,/检查范围/);
+ assert.equal((tasks.match(/data-step=/g)??[]).length,6);
  assert.equal(renderToStaticMarkup(React.createElement(Tasks,{step:11,state:{}})),'');
 });
 
@@ -125,13 +137,13 @@ test('result differences show before, expectation and observed values with escap
  const render=()=>renderToStaticMarkup(React.createElement(Checks,{run:{checks:[c]}}));
  const html=render();assert.match(html,/操作前/);assert.match(html,/操作后／实际观察/);assert.match(html,/&lt;script&gt;other/);assert.doesNotMatch(html,/<script>/);assert.match(html,/e:before/);
  c.verdicts[0].status='pass';assert.match(render(),/<summary>查看通过项的结果对照<\/summary>/);
- c.verdicts[0].status='inconclusive';assert.match(render(),/局部值不能证明通过或失败/);
- c.mode='observe';assert.doesNotMatch(render(),/difference-values/);
+ c.verdicts[0].status='inconclusive';assert.match(render(),/证据不足，局部值无法证明通过或失败/);
+ c.mode='observe';assert.doesNotMatch(render(),/result-differences|操作后／实际观察/);
 });
 
 test('04 reuses imported directory and has one runtime preparation action',async()=>{
  const {default:Project}=await import(pathToFileURL(join(output,'ProjectView.mjs')));
- const html=renderToStaticMarkup(React.createElement(Project,{step:4,project:{id:'p',name:'project',directory:'sample',sourceOnly:true,journey:{businessNotes:'已确认的业务'}},state:{settings:{},catalog:{matches:[]}},refresh:async()=>{},act:()=>{},select:()=>{}}));
+ const html=renderToStaticMarkup(React.createElement(Project,{step:4,project:{id:'p',name:'project',directory:'sample',sourceOnly:true,journey:{businessNotes:'已确认的业务'}},state:{runs:[],projects:[],settings:{},catalog:{matches:[]}},refresh:async()=>{},act:()=>{},select:()=>{}}));
  const runtime=html.slice(html.indexOf('沿用已选项目'));
  assert.match(runtime,/已确认的业务/);assert.match(runtime,/检查并准备环境/);
  assert.doesNotMatch(runtime,/>导入源码<\/button>|>网站用途<textarea/);

@@ -32,6 +32,24 @@ test('real failed business -> material preview -> source repair -> authorized or
   await page.goto(host.url+`/?page=report&step=11&project=${projectId}&run=${oldId}`);
   await expect(page.getByRole('region',{name:'发现问题的检查',exact:true})).toBeVisible();
   await expect(page.getByText('"wrong-saved-title"',{exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'标题与预期不一致',exact:true})).toBeVisible();
+  const team=page.getByText('团队验收摘要',{exact:true});
+  await team.click();
+  const preview=page.getByLabel('团队验收摘要预览',{exact:true});
+  await expect(preview).toContainText('提交结果保存');
+  await expect(preview).not.toContainText('wrong-saved-title');
+  const exported=page.waitForEvent('download');
+  await page.getByRole('button',{name:'下载团队摘要'}).click();
+  const filePath=await (await exported).path();
+  expect(await readFile(filePath!,'utf8')).toBe(await preview.textContent());
+  await team.click();
+  for(const width of [390,1280]){
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+    await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
+    await page.screenshot({path:'output/ui-refresh/screenshots/issue-'+width+'.png',fullPage:true});
+  }
   await page.route(`**/api/runs/${oldId}/repair-report`,route=>route.fulfill({status:503,json:{error:'SYNTHETIC_PREVIEW_UNAVAILABLE'}}));
   await page.getByRole('button',{name:'预览修复材料',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'修复材料预览',exact:true});

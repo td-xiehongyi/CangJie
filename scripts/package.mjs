@@ -25,15 +25,15 @@ async function noLinks(path){
 }
 const files=[
   'package.json','package-lock.json','apps/host/package.json','apps/ui/package.json','packages/contracts/package.json',
-  'apps/core/target/verification-core.exe','packages/contracts/schema.json',
+  'samples/mini-store/jianshi-cart.html','apps/core/tsconfig.json','scripts/build-cangjie.mjs','packages/contracts/schema.json',
   'Start-JianShi.cmd','Start-CangJie.cmd','scripts/launch.mjs','scripts/toolchain.mjs','scripts/workbench.mjs','scripts/windows-credential.ps1','scripts/candidate-lock.ps1',
   'scripts/setup-cangjie.mjs','scripts/setup-tools.ps1','scripts/setup-k6.ps1','scripts/doctor.mjs',
   'templates/load-http.js','scripts/package.mjs',
-  'apps/host/tsconfig.json','apps/ui/tsconfig.json','apps/ui/index.html','apps/core/cjpm.toml',
-  'packages/contracts/types.ts','packages/contracts/validate.ts','packages/contracts/discovery.ts','packages/contracts/status-transition.ts','packages/contracts/tsconfig.json',
+  'apps/host/tsconfig.json','apps/ui/tsconfig.json','apps/ui/index.html','apps/ui/vite.config.ts','apps/core/cjpm.toml',
+  'packages/contracts/types.ts','packages/contracts/browser.ts','packages/contracts/validate.ts','packages/contracts/discovery.ts','packages/contracts/status-transition.ts','packages/contracts/tsconfig.json',
   'scripts/build-core.mjs',
 ];
-const trees=['apps/host/dist','apps/ui/dist','packages/contracts/dist','apps/host/src','apps/ui/src','apps/core/src'];
+const trees=['apps/host/dist','apps/ui/dist','packages/contracts/dist','apps/host/src','apps/ui/src','apps/core/src','apps/core/engine'];
 async function walk(base,path=''){
   if(!path)await noLinks(base);
   const result=[];
@@ -70,14 +70,15 @@ export async function buildSourcePackage(){return buildDelivery(true);}
 async function buildDelivery(sourceOnly){
   const parent=join(root,'output/delivery');await noLinks(parent);await mkdir(parent,{recursive:true});
   const directory=await mkdtemp(join(parent,'website-verification-'));
-  const manifest={schemaVersion:1,product:'AI开发网站验证系统',version:'0.0.0-t9-preview',platform:'win32-x64',createdAt:new Date().toISOString(),
+  const manifest={schemaVersion:1,product:'鉴实',version:'0.1.0-preview',platform:'win32-x64',createdAt:new Date().toISOString(),
     formatVersions:{delivery:1,contracts:1,verificationPackage:1},
     packagingEnvironment:packagingEnvironment(),
-    dependencies:{node:'24.x',npm:'11.x',cangjie:'1.0.5',stdx:'1.0.5.1',k6:'2.3.0',npmLockSha256:hash(await readFile(join(root,'package-lock.json')))},
+    dependencies:{node:'24.x',npm:'11.x',engine:'typescript',k6:'2.3.0',npmLockSha256:hash(await readFile(join(root,'package-lock.json')))},
     limits:['其他电脑兼容性未验证','真实模型与实际人工双审核尚未验收','不包含用户配置、凭据、历史运行及业务数据库'],files:[]};
-  if(sourceOnly){manifest.kind='source-development-delivery';manifest.coreBuilt=false;manifest.limits.push('仅源码开发交付；未包含原生仓颉核心，正式执行前须构建并验收');}
-  const selected=files.filter(path=>!sourceOnly||path!=='apps/core/target/verification-core.exe');
-  for(const tree of trees)for(const file of await walk(join(root,tree))){
+  if(sourceOnly){manifest.kind='source-development-delivery';manifest.coreBuilt=false;manifest.limits.push('仅源码开发交付，未包含编译后的 TypeScript 核心，执行前须构建');}
+  const selected=[...files];
+  if(!sourceOnly){manifest.coreBuilt=true;await noLinks(join(root,'apps/core/dist/main.js'));await lstat(join(root,'apps/core/dist/main.js'));}
+  for(const tree of (sourceOnly?trees:[...trees,'apps/core/dist']))for(const file of await walk(join(root,tree))){
     const allowed=tree.endsWith('/src')?/\.(?:ts|tsx|css|cj)$/:/\.(?:js|ts|css|html|json|svg)$/;
     if(allowed.test(file)&&!file.startsWith('fixture-check.')&&!file.startsWith('fixtures/'))selected.push(tree+'/'+file);
   }
@@ -92,14 +93,14 @@ async function buildDelivery(sourceOnly){
   }
   for(const path of ['docs/delivery-guide.md','docs/demo-outline.md','docs/evidence/release-check.md','tests/reference/suite-manifest.json'])await noLinks(join(root,path));
   const guide=await readFile(join(root,'docs/delivery-guide.md'),'utf8');
-  await writeFile(join(directory,'README.md'),(sourceOnly?'# 源码开发交付：未构建原生核心\n\n本目录未包含 verification-core.exe。源码分析可使用已构建的宿主组件；正式执行、候选准入及复跑须先在原生 Windows 环境安装开发依赖并运行 npm run build:core，完成相应验收。此交付不代表正式发布或验收通过。\n\n':'')+guide);
+  await writeFile(join(directory,'README.md'),(sourceOnly?'# 鉴实源码开发交付\n\n先运行 npm ci --ignore-scripts 和 npm run check 构建 TypeScript 核心，再启动。\n\n':'')+guide);
   await mkdir(join(directory,'docs'));await copyFile(join(root,'docs/demo-outline.md'),join(directory,'docs/demo-outline.md'));
   await copyFile(join(root,'docs/evidence/release-check.md'),join(directory,'docs/release-check.md'));
   const pkg=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
   pkg.scripts=Object.fromEntries(Object.entries(pkg.scripts).filter(([key])=>['doctor','start','start:oneclick','build:core','build:host','build:ui','build:contracts','build:sample'].includes(key)));
   pkg.scripts.check='npm run build:contracts && npm run build:host && npm run build:sample && npm run build:core && npm run build:ui';
   await writeFile(join(directory,'package.json'),JSON.stringify(pkg,null,2)+'\n');
-  const config=JSON.parse(await readFile(join(root,'packages/contracts/tsconfig.json'),'utf8'));config.include=['types.ts','validate.ts','discovery.ts','status-transition.ts'];
+  const config=JSON.parse(await readFile(join(root,'packages/contracts/tsconfig.json'),'utf8'));config.include=['types.ts','browser.ts','validate.ts','discovery.ts','status-transition.ts'];
   await writeFile(join(directory,'packages/contracts/tsconfig.json'),JSON.stringify(config,null,2)+'\n');
   const rules=JSON.parse(await readFile(join(root,'tests/reference/suite-manifest.json'),'utf8')).suites.map(s=>s.rule);
   await mkdir(join(directory,'resources'));await writeFile(join(directory,'resources/public-rules.json'),JSON.stringify(rules,null,2)+'\n');

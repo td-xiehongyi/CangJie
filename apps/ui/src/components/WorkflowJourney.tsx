@@ -1,6 +1,15 @@
-import {useState} from 'react';
-import {workflowStages,stageForStep,stageEntry} from '../workflowJourney';
-export default function WorkflowJourney({step=1,onStep}:{step?:number;onStep?:(step:number)=>void}){
- const [expanded,setExpanded]=useState(false),current=stageForStep(step);
- return <><button className="btn workflow-toggle" aria-expanded={expanded} aria-controls="workflow-navigation" onClick={()=>setExpanded(!expanded)}>{current.id} {current.title} · {expanded?'收起流程':'查看流程'}</button><nav id="workflow-navigation" className={expanded?'workflow-nav expanded':'workflow-nav'} aria-label="项目检查流程"><ol>{workflowStages.map(stage=><li key={stage.id}><button type="button" aria-current={stage.id===current.id?'step':undefined} className={stage.id===current.id?'active':''} onClick={()=>{setExpanded(false);onStep?.(stageEntry(stage.id,step));}}><span className="step-number">{stage.id}</span><span>{stage.title}<small>{stage.id===current.id?'当前阶段':stage.purpose}</small></span></button></li>)}</ol></nav></>;
+import {ClipboardCheck,FlaskConical,House} from 'lucide-react';
+const spaces = [
+  {title:'项目概览',icon:House,step:1},
+  {title:'业务检查',icon:ClipboardCheck,step:2},
+  {title:'结果与复测',icon:FlaskConical,step:11}
+];
+
+export default function WorkflowJourney({step=1,settings=false,onStep}:{step?:number;settings?:boolean;onStep:(step:number)=>void}) {
+  const active = step === 1 ? 1 : step < 11 ? 2 : 11;
+  return <nav className="spaces" aria-label="项目检查流程">
+    {spaces.map(({title,step:target,icon:Icon})=>
+      <button key={target} type="button" aria-current={!settings&&active===target?'step':undefined}
+        onClick={()=>onStep(active===target?step:target)}><Icon size={19} aria-hidden/>{title}</button>)}
+  </nav>;
 }

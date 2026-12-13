@@ -25,8 +25,18 @@ test('prompt and model are bound to sending preview',async t=>{
  assert.notEqual(p.manifestHash,q.manifestHash);assert.notEqual(p.manifestHash,r.manifestHash);
  await assert.rejects(()=>prepareFullFileInput(f.snapshot,f.scope,f.config,{mode:'prompt',prompt:''}),/INVALID_ANALYSIS_INPUT/);
 });
+test('a source file larger than 64 KiB is fully cited and double escaping is budgeted',async t=>{
+ const text='// '+ 'a'.repeat(70000);
+ const f=await fixture(t,text);
+ const plan=await prepareFullFileInput(f.snapshot,f.scope,f.config,{mode:'automatic',prompt:''});
+ assert.equal(plan.reads[0].text,text);
+ assert.ok(plan.estimatedRequestBytes<=plan.limits.requestBytes);
+ assert.equal((await validateSourceRefs(f.snapshot,plan.reads,plan.reads.map(r=>r.ref))).valid,true);
+ const quotes=await fixture(t,'// '+'"'.repeat(35000));
+ await assert.rejects(()=>prepareFullFileInput(quotes.snapshot,quotes.scope,quotes.config,{mode:'automatic',prompt:''}),/FULL_INPUT_TOO_LARGE/);
+});
 test('oversized complete files block without truncation',async t=>{
- const f=await fixture(t,'a'.repeat(70000));await assert.rejects(()=>prepareFullFileInput(f.snapshot,f.scope,f.config,{mode:'automatic',prompt:''}),/FULL_INPUT_TOO_LARGE/);
+ const f=await fixture(t,'a'.repeat(80*1024+1));await assert.rejects(()=>prepareFullFileInput(f.snapshot,f.scope,f.config,{mode:'automatic',prompt:''}),/FULL_INPUT_TOO_LARGE/);
 });
 test('changed files invalidate the preview and no model request occurs',async t=>{
  const f=await fixture(t);await writeFile(join(f.root,'app.ts'),'changed');
