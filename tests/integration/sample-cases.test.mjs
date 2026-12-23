@@ -18,7 +18,10 @@ test('sample cases cover all three outcomes and materialize real isolated HTTP b
   await assert.rejects(materializeCase(c.id,destination),{code:'EEXIST'});
   const {url,accounts}=await sampleSite(st,c.sample,result.project),registration=c.sample==='registration',status=c.sample==='status-ticket';
   const request=async(path,token,method='GET',body)=>{
-   const response=await fetch(url+path,{method,headers:{'content-type':'application/json','x-verification-attempt':'case-test','x-verification-intent':'same-intent',...(token?{authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
+   const response=await fetch(url+path,{method,headers:{'content-type':'application/json','x-verification-attempt':'case-test','x-verification-intent':'same-intent',...(token?{authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})}).catch(error=>{
+     st.diagnostic(method+' '+url+path+' failed: '+(error.cause?.code??error.cause?.message??error.name));
+     throw error;
+   });
    return {status:response.status,body:await response.json()};
   };
   const login=async a=>{const r=await request(registration?'/sessions':'/login',null,'POST',registration?{account:a.username,passphrase:a.password}:{username:a.username,password:a.password});assert.equal(r.status,200);return registration?r.body.session.access:r.body.token};

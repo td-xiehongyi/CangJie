@@ -326,6 +326,8 @@ th { background:var(--paper);font-weight:600 }
   .topbar,.topbar .btn,.topbar .text-button { font-size:13px }
   .topbar .btn { padding:6px 8px }
   .title-block { gap:8px }
+  .title-block:has(>.joint-env) { flex-direction:column;align-items:flex-start }
+  .title-block>.joint-env { margin:0 }
   .help-entry { gap:4px }
   .step-heading { margin-bottom:16px }
   .workflow-tasks ol { grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 0 }

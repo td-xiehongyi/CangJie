@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {ModelProvider,type ModelConfig,type ModelRequest} from '../model/provider.js';
 import {ModelBudget,MODEL_PRESET,type ModelPreset} from '../model/budget.js';
 import {ModelCredentials} from '../model/credentials.js';
+import {businessBoundaries} from '../model/business-guidance.js';
 import {serviceUrl} from '../model/endpoint.js';
 import {scopedSourceFiles,validateSourceRefs,readExcerpt,searchSource} from './access.js';
 import {readIndexedFile,isProjectTest} from './index.js';
@@ -59,7 +60,7 @@ export class DiscoveryService {
     const policy=(r.input?instructions
       .replace(/Return one JSON object:.*?Use search then follow/s,'Return only {kind:"result",result:BusinessOverview} using all supplied complete files. Do not request actions or additional reads. Follow')
       .replace('openQuestions:string[],sourceRefs','preconditions:string[],exceptions:string[],stateChanges:string[],openQuestions:string[],sourceRefs')
-      .replace('SourceRef has snapshotId,path,fileHash,startLine,endLine,excerptHash.','Every sourceRefs array must contain only zero-based integer IDs from knownSourceRefs, for example [0,2]. Never repeat reference objects, hashes or source code in the output. Use concise Chinese for all business names, flow titles and business descriptions. Include empty arrays for unknown boundaries and state the gaps in limitations. expectation.source must match the supplied sourceKind: documentation only for markdown/text, project_test only for actual project tests; configuration JSON is not a project test. Unsupported expectations are ai_hypothesis with pending confirmation.'):instructions)+answerPolicy;
+      .replace('SourceRef has snapshotId,path,fileHash,startLine,endLine,excerptHash.','Every sourceRefs array must contain only zero-based integer IDs from knownSourceRefs, for example [0,2]. Never repeat reference objects, hashes or source code in the output. Use concise Chinese for all business names, flow titles and business descriptions. Include empty arrays for unknown boundaries and state the gaps in limitations. expectation.source must match the supplied sourceKind: documentation only for markdown/text, project_test only for actual project tests; configuration JSON is not a project test. Unsupported expectations are ai_hypothesis with pending confirmation.'):instructions)+answerPolicy+'\n'+businessBoundaries;
     return {purpose:'discovery',instructions:policy+' If there is not enough evidence even for a flow, return {kind:"insufficient",unresolved:["specific missing information"],limitations:["unread scope"]}.',payload:{...(r.input?{analysisMode:r.input.mode,userPrompt:r.input.prompt,inputCoverage:'complete authorized files; not a guarantee of all businesses'}:{}),lastActions:s.rounds.at(-1)?.results??[],partial:s.result??null,knownSourceRefs:s.reads.map((v,id)=>r.input?{id,...v.ref}:v.ref)},discovery:{snapshot:r.snapshot,scope:r.scope,reads:s.reads},signal};
   }
   private async canRestoreResult(r:DiscoveryRecord):Promise<boolean>{

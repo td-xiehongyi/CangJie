@@ -3,10 +3,10 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {createServer} from 'node:net';
+import {availableLoopbackPort} from '../../apps/host/dist/execution/ports.js';
 export async function sampleSite(t,name,sourceRoot){
  const root=sourceRoot??resolve('samples',name),directory=await mkdtemp(join(tmpdir(),'cangjie-sample-'));
- const socket=createServer();await new Promise(r=>socket.listen(0,'127.0.0.1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));
+ const port=await availableLoopbackPort();
  const instanceId=randomUUID(),databasePath=join(directory,'sample.sqlite');
  const env={...process.env,PORT:String(port),TEST_INSTANCE:instanceId,TEST_DATA_ROOT:directory,TEST_DATABASE:databasePath};
  const accounts=[{userId:'owner',username:'demo-owner',password:'synthetic-owner',role:'user'},{userId:'other',username:'demo-other',password:'synthetic-other',role:'user'}];

@@ -160,6 +160,16 @@ test('preparation keeps the current blocker visible and folds technical progress
  assert.doesNotMatch(html,/<details open/);
 });
 
+test('a finalizing task is not offered for review or displayed as a rejected job',async()=>{
+ const {default:Preparation}=await import(pathToFileURL(join(output,'components/PlanPreparation.mjs')));
+ for(const code of ['REVISION_LIMIT_REACHED','REVIEW_REQUIRED']){
+  const html=renderToStaticMarkup(React.createElement(Preparation,{selected:1,reusable:0,
+    candidate:{status:'validating',phase:'finalizing',code},onReview:()=>{}}));
+  assert.match(html,/收尾中/);
+  assert.doesNotMatch(html,/审核新生成的方案|方案准备受阻|class="notice"/);
+ }
+});
+
 test('published preparation drops expired review guidance but keeps other blockers visible',async()=>{
  const {default:Preparation}=await import(pathToFileURL(join(output,'components/PlanPreparation.mjs')));
  const props={selected:1,reusable:1,candidate:{status:'ready_for_review',code:'REVIEW_REQUIRED'},onReview:()=>{}};
@@ -180,4 +190,71 @@ test('retest comparison exposes both recorded actual values and evidence',async(
  const old={id:'old',projectId:'p',flow:{title:'保存'},startedAt:'2026-10-17',status:'completed',plan:{sourceHash:'a',mapping:{}},checks:[makeCheck('wrong')],uncovered:[]},next={...old,id:'next',parentRunId:'old',checks:[makeCheck('expected')]};
  const html=renderToStaticMarkup(React.createElement(Comparison,{run:next,state:{runs:[old,next]},select:()=>{}}));
  assert.match(html,/上次实际值/);assert.match(html,/本次实际值/);assert.match(html,/wrong/);assert.match(html,/expected/);assert.match(html,/证据引用/);
+});
+
+test('revision evidence shows safe per-version reasons even when a model returned an unusable draft',async()=>{
+ const {default:Evidence}=await import(pathToFileURL(join(output,'components/CandidateEvidence.mjs')));
+ const candidate={ruleId:'title-update-rule',spec:{invalidOutput:'INVALID_JSON'},status:'rejected',revisionIndex:2,
+  revisionIssues:[{revisionIndex:0,codes:['TITLE_UPDATE_INTENT_MISMATCH']},{revisionIndex:1,codes:['TITLE_QUERY_INTENT_MISMATCH']},{revisionIndex:2,codes:['INVALID_JSON']}]};
+ const html=renderToStaticMarkup(React.createElement(Evidence,{candidate,inPanel:true}));
+ assert.match(html,/第 1 版/);assert.match(html,/第 3 版/);
+ assert.match(html,/创建与修改使用了不同的提交意图/);assert.match(html,/查询使用的提交意图/);
+ assert.match(html,/无法解析为完整 JSON/);assert.doesNotMatch(html,/方案准入检查已通过/);
+});
+
+test('proposed rules display their basis and unconfirmed time estimate alongside the suggested business',async()=>{
+ const {default:Verify}=await import(pathToFileURL(join(output,'VerifyView.mjs')));
+ const proposal={flow:{title:'修改标题'},pendingRules:[{id:'proposal',preconditions:['已取得原工单'],source:'README.md',expectedChanges:['新标题已保存'],invariants:['优先级保持不变'],completionDeadline:12700}],matchReasons:['时限是待确认的执行预算']};
+ const project={id:'p',workflow:{revision:1,flow:'proposal',flows:{}},analysis:{proposal,status:'completed'}};
+ const html=renderToStaticMarkup(React.createElement(Verify,{step:3,project,state:{settings:{},rules:[],catalog:{matches:[]}},refresh:async()=>{},act:()=>{},select:()=>{}}));
+ for(const item of ['前提条件','预期变化','应保持不变','已取得原工单','README.md','12700 毫秒','时限是待确认的执行预算','优先级保持不变'])assert.ok(html.includes(item),item);
+});
+
+test('review shows the executable sequence next to model guidance without rewriting it',async()=>{
+ const {default:Review}=await import(pathToFileURL(join(output,'components/CandidateReviewCard.mjs')));
+ const steps=['create','query','update','query'].map(operationId=>({operationId,actorRef:'owner'}));
+ const candidate={id:'review-1',ruleId:'title-update-rule',candidateHash:'a'.repeat(64),status:'ready_for_review',
+  spec:{id:'edit',steps},validation:{gateResults:{admitted:true}},trial:{completed:true,verdicts:[]},
+  reference:{applicable:['新增记录'],excluded:['只允许创建，排除其他写入'],instructions:'等待人工核对'}};
+ const props={stage:9,project:{id:'p',candidate},state:{catalog:{matches:[]}},refresh:async()=>{},select:()=>{}};
+ const html=renderToStaticMarkup(React.createElement(Review,props));
+ assert.match(html,/本版执行步骤/);
+ assert.match(html,/创建合成记录.*查询实际保存结果.*修改标题.*查询实际保存结果/s);
+ assert.match(html,/只允许创建，排除其他写入/);
+ assert.match(html,/核对适用条件和排除条件/);
+ const failed={...candidate,status:'rejected',validation:undefined,spec:{invalidOutput:'INVALID_JSON'}};
+ assert.doesNotMatch(renderToStaticMarkup(React.createElement(Review,{...props,project:{...props.project,candidate:failed}})),/本版执行步骤/);
+});
+
+test('candidate steps tolerate malformed drafts and preserve actor identities',async()=>{
+ const {default:Evidence}=await import(pathToFileURL(join(output,'components/CandidateEvidence.mjs')));
+ const candidate={ruleId:'permission-rule',revisionIndex:0,spec:{steps:[null,{}, {operationId:'__proto__',actorRef:'owner'},{operationId:'query',actorRef:'other'}]}};
+ const html=renderToStaticMarkup(React.createElement(Evidence,{candidate,inPanel:true}));
+ assert.match(html,/查询实际保存结果.*用户乙/);
+ assert.doesNotMatch(html,/修改标题|本版执行步骤/);
+});
+
+test('flagged proposal clauses show local guidance alongside verbatim model text',async()=>{
+ const {default:Verify}=await import(pathToFileURL(join(output,'VerifyView.mjs')));
+ const proposal={flow:{title:'查询'},pendingRules:[{id:'r',preconditions:['title 类型为字符串所以不能为空'],expectedChanges:['只要 complete 为真就表示读全'],invariants:['切换账号后记录集合不变'],source:'接口',completionDeadline:10000}],matchReasons:[]};
+ const issues=['STRING_BOUNDARY_UNCLEAR','PAGE_COMPLETENESS_UNPROVEN','ACCOUNT_VIEW_CONFLATED'].map((code,i)=>({code,ruleIndex:0,field:['preconditions','expectedChanges','invariants'][i],index:0}));
+ const project={id:'p',workflow:{revision:1,flow:'proposal',flows:{}},analysis:{proposal,status:'completed',issues}};
+ const html=renderToStaticMarkup(React.createElement(Verify,{step:3,project,state:{settings:{},rules:[],catalog:{matches:[]}},refresh:async()=>{},act:()=>{},select:()=>{}}));
+ for(const token of ['只要 complete 为真就表示读全','本机核对','hasMore','切换账号后记录集合不变','可见集合','空字符串'])assert.ok(html.includes(token),token);
+ assert.doesNotMatch(html,/PAGE_COMPLETENESS_UNPROVEN/);
+});
+
+test('an excluded required write remains inspectable but never replaces saved reviewer text',async()=>{
+ const {default:Review}=await import(pathToFileURL(join(output,'components/CandidateReviewCard.mjs')));
+ const steps=['create','query','update','query'].map(operationId=>({operationId,actorRef:'owner'}));
+ const reference={applicable:['允许创建测试记录'],excluded:['创建之外的任何写入操作'],instructions:'先创建再更新'};
+ const candidate={id:'advice-1',candidateHash:'c'.repeat(64),ruleId:'title-update-rule',status:'ready_for_review',
+  spec:{id:'edit',steps},validation:{gateResults:{admitted:true}},trial:{completed:true,verdicts:[]},reference,
+  referenceReview:{issues:[{field:'excluded',index:0,code:'REQUIRED_WRITE_EXCLUDED'}],prefill:{...reference,excluded:[]}}};
+ const render=c=>renderToStaticMarkup(React.createElement(Review,{stage:9,project:{id:'p',candidate:c},state:{catalog:{matches:[]}},refresh:async()=>{},select:()=>{}}));
+ const html=render(candidate);assert.match(html,/创建之外的任何写入操作/);assert.match(html,/暂未预填/);
+ assert.doesNotMatch(html,/<textarea[^>]*>创建之外的任何写入操作/);assert.match(html,/<textarea[^>]*>允许创建测试记录/);
+ assert.match(html,/<button[^>]*disabled=""[^>]*>保存本版审核材料/);
+ const saved=render({...candidate,metadata:{...reference,version:'1.1.0',excluded:['审核人自己的说明']}});
+ assert.match(saved,/<textarea[^>]*>审核人自己的说明/);assert.doesNotMatch(saved,/暂未预填/);
 });

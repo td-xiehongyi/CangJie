@@ -14,6 +14,7 @@ export default function ImportProject({state,project,act,refresh,select,step}:Co
  useEffect(()=>()=>{picker.current?.abort();exampleRequest.current?.abort();},[]);
  const [directory,setDirectory]=useState(()=>{try{return project?.directory??sessionStorage.getItem('cangjie-import-directory')??''}catch{return project?.directory??''}});
  useEffect(()=>{if(previousProject.current!==project?.id){previousProject.current=project?.id;picker.current?.abort();exampleRequest.current?.abort();setDirectory(project?.directory??'');setExample(undefined);}},[project?.id]);
+ const output=normalizeProjectDirectory(directory).replace(/[\\/]+$/,'').match(/^(.+[\\/][^\\/]+)[\\/](dist|build|out)$/i);
  const current=project&&normalizeProjectDirectory(directory)===project.directory;
  async function prepareExample(kind:'ticket'|'cart'='ticket'){const controller=new AbortController();exampleRequest.current=controller;setCopying(true);try{const value=await api('/examples/'+kind,{confirmed:true},'POST',controller.signal);if(!controller.signal.aborted){setDirectory(value.directory);setExample({directory:value.directory,kind});}}catch(e){if(!controller.signal.aborted)throw e;}finally{if(exampleRequest.current===controller)exampleRequest.current=undefined;setCopying(false);}}
  const history=state.runs.filter((r:{projectId:string})=>r.projectId===project?.id);
@@ -28,11 +29,15 @@ export default function ImportProject({state,project,act,refresh,select,step}:Co
   <button className={current?'btn':'btn primary'} disabled={!directory.trim()||importing||copying||picking} onClick={()=>act(async()=>{setImporting(true);try{const value=await api('/source-projects',{directory:normalizeProjectDirectory(directory),...(current?{id:project.id,expectedRevision:project.sourceRevision,allowedPaths:project.sourceScope?.allowedPaths,excludedPaths:project.sourceScope?.excludedPaths,includeProjectTests:project.sourceScope?.includeProjectTests}:{})});await refresh();select(value.id,undefined,'step:1');}finally{setImporting(false);}})}>{current?<RotateCcw size={16}/>:null}{importing?'正在导入源码…':'导入源码'}{!current&&<ArrowRight size={17}/>}</button></div>
 
    </div>
+   {!current&&output&&<div className="notice">
+     <p>这是构建目录。请先导入上级源码项目，再在“检查页面交互”中选择“静态构建产物”，填写 {output[2]}。</p>
+     <button type="button" disabled={importing||picking||copying} className="btn" onClick={()=>setDirectory(output[1])}>改用上级目录</button>
+   </div>}
    {!current&&<p className="fine privacy"><LockKeyhole size={15}/>导入只在本机核对源码，不发送给模型、不启动网站，无需测试账号。</p>}
    {!current&&project&&<p className="notice">目录已更换，请先导入这个目录，再继续确认检查。</p>}
   </div>
   {current&&<div className="imported-project">
-    <ProjectSupport project={project} visible={step===1} onBusiness={()=>select(project.id,undefined,'step:2')} onChecks={()=>select(project.id,undefined,'step:3')} onBrowser={()=>select(project.id,undefined,'browser')}/>
+    <ProjectSupport project={project} visible={step===1} onBusiness={()=>select(project.id,undefined,'step:2')} onChecks={()=>select(project.id,undefined,'step:3')} onBrowser={()=>select(project.id,undefined,'browser')} onJoint={()=>select(project.id,undefined,'joint')}/>
     {!!history.length&&<section className="recent"><h2>最近检查</h2>{history.slice(0,3).map((r:{id:string;flow:{title:string};startedAt:string})=><button key={r.id} onClick={()=>select(project.id,r.id,'step:11')}><FileCheck2 size={18}/>{r.flow.title}<small>{new Date(r.startedAt).toLocaleString('zh-CN')}</small><ArrowRight size={16}/></button>)}</section>}
   </div>}
   {!current&&<div className="new-extras">

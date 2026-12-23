@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash,randomUUID} from 'node:crypto';
 import {spawn,spawnSync} from 'node:child_process';
-import {createServer} from 'node:net';
+import {availableLoopbackPort} from '../../apps/host/dist/execution/ports.js';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const fixture=resolve(root,'output/t10-comparison');
@@ -41,10 +41,7 @@ test('T10 frozen projects preserve originals and reproduce the intended differen
     };
     const baseline=initialize();
     assert.equal(baseline.users,2);assert.equal(baseline.tickets,2);
-    const socket=createServer();
-    await new Promise(r=>socket.listen(0,'127.0.0.1',r));
-    const port=socket.address().port;
-    await new Promise(r=>socket.close(r));
+    const port=await availableLoopbackPort();
     const child=spawn(process.execPath,['src/server.ts'],{cwd:source,env:{...env,PORT:String(port)},windowsHide:true,stdio:['ignore','pipe','pipe']});
     const closed=new Promise(r=>child.once('close',r));
     child.stderr.resume();

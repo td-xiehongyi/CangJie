@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {mkdir,writeFile,readFile,cp} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {createServer} from 'node:http';
+import {listenLoopback} from '../../apps/host/dist/execution/ports.js';
 // Compiled production host and real browser; only model generation uses a fixture.
 // @ts-ignore JS fixture helper
 import {publishedFixture} from '../support/published.mjs';
@@ -51,7 +52,7 @@ test('scope and backend errors cannot become success by waiting',async({page})=>
 
 test('candidate review is explicit and a disabled version cannot silently fall back',async({page})=>{
   const spec=JSON.parse(await readFile('packages/contracts/fixtures/save-result.json','utf8'));
-  const provider=createServer(async(req,res)=>{for await(const chunk of req){}res.writeHead(200,{'content-type':'application/json','connection':'close'});res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(spec)}}],usage:{total_tokens:20}}));});await new Promise<void>(r=>provider.listen(0,'127.0.0.1',r));
+  const provider=createServer(async(req,res)=>{for await(const chunk of req){}res.writeHead(200,{'content-type':'application/json','connection':'close'});res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(spec)}}],usage:{total_tokens:20}}));});await listenLoopback(provider);
   try{
     await page.goto(host.url+`/?page=settings&project=${projectId}&run=${runId}`);await page.getByLabel('接口地址',{exact:true}).fill(`http://127.0.0.1:${(provider.address() as any).port}`);await page.getByLabel('模型名称',{exact:true}).fill('synthetic-review-model');await page.getByLabel('API Key',{exact:true}).fill('synthetic-review-key');await page.getByRole('button',{name:'保存并调用模型检查连接',exact:true}).click();
     await goStep(page,2);await page.getByRole('button',{name:'读取项目',exact:true}).click();await page.getByRole('button',{name:'同意发送并开始分析',exact:true}).click();await expect(page.getByText('分析未完成',{exact:true})).toBeVisible();
@@ -112,7 +113,7 @@ test('automatic accounts complete preparation without typing credentials',async(
 test('first published template becomes usable without reselecting the rule',async({page})=>{
   const spec=JSON.parse(await readFile('packages/contracts/fixtures/save-result.json','utf8'));
   const provider=createServer(async(req,res)=>{for await(const chunk of req){}res.writeHead(200,{'content-type':'application/json','connection':'close'});res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(spec)}}],usage:{total_tokens:20}}));});
-  await new Promise<void>(r=>provider.listen(0,'127.0.0.1',r));
+  await listenLoopback(provider);
   const isolated=await startWorkbench({directory:join(directory,'first-template'),registryDirectory:join(directory,'empty-registry'),port:0});
   const request=async(path:string,body?:unknown)=>{const r=await fetch(isolated.url+'/api'+path,{method:body===undefined?'GET':'POST',headers:{authorization:`Bearer ${isolated.token}`,'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});const result=await r.json();expect(r.ok,JSON.stringify(result)).toBe(true);return result;};
   try{

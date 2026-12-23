@@ -1,0 +1,837 @@
+{
+  "date": "2026-12-23",
+  "ref": "main@d801ef3 plus working tree edits",
+  "node": "v24.19.0",
+  "edge": "159.0.4402.72",
+  "platform": "win32 x64 10.0.26100",
+  "npm": "11.17.0",
+  "developmentOnly": true,
+  "syntheticData": true,
+  "linkding": {
+    "sameProcess": true,
+    "reloaded": false,
+    "recordId": 2,
+    "deadlineMs": 3000,
+    "records": [
+      {
+        "version": "original",
+        "project": "9a002299-c793-42f2-b937-364ff01c57ba",
+        "id": "3aa37737-d24d-4135-899e-f9427f04baf2",
+        "status": "fail",
+        "passed": 57,
+        "total": 58,
+        "plan": "3fb053568fa870374dfc1b3000228a520bf1cbc0889648b59dc7d4f19c739b57",
+        "source": "eecd46e4b03dd85328b69faecfef9559809d6689908d1a66f5bc2f330384e0d4",
+        "ir": "d4dbc50389df51c7cf6bfd65aa030db813cbf3c9768bd4f9c49126493080b7ec",
+        "started": "2026-12-23T07:31:28.447Z",
+        "instance": "55128ff8-9ee2-49c0-bc4d-baf2ba86b11d",
+        "catalog": "5a5c67b510eb792b76af9713c3cad7b98b7fe96c01d0ef6bbb7266864eee9f21",
+        "photo": "f1630dcfe0a0c58da6fea556648c80b5d1e61205897f400ef27d0c931d0b8a17",
+        "count": 18,
+        "last": {
+          "ms": 3029,
+          "web": "值班手册终稿",
+          "api": "值班手册修订版",
+          "db": "值班手册修订版"
+        },
+        "issues": [
+          {
+            "id": "change_3",
+            "title": "第 14 句 · 保留页在3 秒内自动同步条件下与接口和原表同时一致",
+            "status": "fail",
+            "reason": "ASSERTION_FALSE",
+            "steps": [
+              "change"
+            ],
+            "evidence": [
+              "change#sha256=048b9d644f7c789acd9383a24f44f04b61874c535a512b6b006b8b1fd1ebc010"
+            ],
+            "differences": [
+              {
+                "field": "change.web.title",
+                "expected": "值班手册修订版",
+                "observed": "值班手册终稿",
+                "reference": "change.db.title"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "fixed",
+        "project": "9a002299-c793-42f2-b937-364ff01c57ba",
+        "id": "1a6115df-17f2-4a3d-a5fc-912eda951b65",
+        "parent": "3aa37737-d24d-4135-899e-f9427f04baf2",
+        "status": "pass",
+        "passed": 58,
+        "total": 58,
+        "plan": "3fb053568fa870374dfc1b3000228a520bf1cbc0889648b59dc7d4f19c739b57",
+        "source": "230c68179fca0b8cae9ceb735039cd463120907f9be7ff3699e0fc378065b283",
+        "ir": "d4dbc50389df51c7cf6bfd65aa030db813cbf3c9768bd4f9c49126493080b7ec",
+        "started": "2026-12-23T07:32:05.671Z",
+        "instance": "0db08460-c745-4af4-b596-1bdcd11b0459",
+        "catalog": "91447b729d3cc84f96af2634c6cf8539daaed92fd1fac88bcf9e3e3685b42380",
+        "photo": "90201794096a47ec2e1ec78907b00f58493442cf86643ecd5cd9719d86af9840",
+        "count": 4,
+        "last": {
+          "ms": 553,
+          "web": "值班手册修订版",
+          "api": "值班手册修订版",
+          "db": "值班手册修订版"
+        },
+        "issues": []
+      },
+      {
+        "version": "rollback",
+        "project": "9a002299-c793-42f2-b937-364ff01c57ba",
+        "id": "4aa02797-8d4d-43d0-a6d0-77b04b9b5994",
+        "parent": "1a6115df-17f2-4a3d-a5fc-912eda951b65",
+        "status": "fail",
+        "passed": 57,
+        "total": 58,
+        "plan": "3fb053568fa870374dfc1b3000228a520bf1cbc0889648b59dc7d4f19c739b57",
+        "source": "eecd46e4b03dd85328b69faecfef9559809d6689908d1a66f5bc2f330384e0d4",
+        "ir": "d4dbc50389df51c7cf6bfd65aa030db813cbf3c9768bd4f9c49126493080b7ec",
+        "started": "2026-12-23T07:32:37.499Z",
+        "instance": "5573662c-33d2-4d01-a0a4-c944b4354605",
+        "catalog": "5a5c67b510eb792b76af9713c3cad7b98b7fe96c01d0ef6bbb7266864eee9f21",
+        "photo": "f1630dcfe0a0c58da6fea556648c80b5d1e61205897f400ef27d0c931d0b8a17",
+        "count": 19,
+        "last": {
+          "ms": 3032,
+          "web": "值班手册终稿",
+          "api": "值班手册修订版",
+          "db": "值班手册修订版"
+        },
+        "issues": [
+          {
+            "id": "change_3",
+            "title": "第 14 句 · 保留页在3 秒内自动同步条件下与接口和原表同时一致",
+            "status": "fail",
+            "reason": "ASSERTION_FALSE",
+            "steps": [
+              "change"
+            ],
+            "evidence": [
+              "change#sha256=bcc6f6e6d6813ac2501c47dd9d331061cae70993e7e6a0eb501b72c2953c76c7"
+            ],
+            "differences": [
+              {
+                "field": "change.web.title",
+                "expected": "值班手册修订版",
+                "observed": "值班手册终稿",
+                "reference": "change.db.title"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "stock": {
+    "expected": 7,
+    "records": [
+      {
+        "project": "6e2c53f6-89b3-4da1-a024-a673800fa54b",
+        "id": "3748f2c2-a17b-445c-a595-a5f5b72c0213",
+        "status": "fail",
+        "passed": 38,
+        "total": 40,
+        "plan": "62b074d32e04def33a9fc97fd86f1267c0b84f4a72a5e21befa97b307562e9b5",
+        "source": "534124a0977f564c57e1c50d6a5eb95e79f1f4d3ed160ac08388068b19b9d6da",
+        "ir": "8f09ad6cbf48a359057f0deeebd0bbc800c4130735dfa659b58797a4ab6d1ed2",
+        "started": "2026-12-23T07:24:31.891Z"
+      },
+      {
+        "project": "6e2c53f6-89b3-4da1-a024-a673800fa54b",
+        "id": "4fcf7f3b-43e9-4812-b503-37c652a2c96c",
+        "parent": "3748f2c2-a17b-445c-a595-a5f5b72c0213",
+        "status": "pass",
+        "passed": 40,
+        "total": 40,
+        "plan": "62b074d32e04def33a9fc97fd86f1267c0b84f4a72a5e21befa97b307562e9b5",
+        "source": "88ef019dd72f882846501e5dfec68a9039379a1ec25b4e2f0e18ad58cb0dbbc6",
+        "ir": "8f09ad6cbf48a359057f0deeebd0bbc800c4130735dfa659b58797a4ab6d1ed2",
+        "started": "2026-12-23T07:24:36.354Z"
+      }
+    ],
+    "failed": [
+      {
+        "id": "decide_stock",
+        "title": "库存应为 7",
+        "status": "fail",
+        "reason": "ASSERTION_FALSE",
+        "steps": [
+          "decide"
+        ],
+        "evidence": [
+          "decide#sha256=f0cd5b743b706751bc05a4f383696e998b101c1527f0f87cebe852659a880087"
+        ],
+        "differences": [
+          {
+            "field": "decide.web.stock",
+            "expected": 7,
+            "observed": 8
+          },
+          {
+            "field": "decide.api.stock",
+            "expected": 7,
+            "observed": 8
+          },
+          {
+            "field": "decide.db.stock",
+            "expected": 7,
+            "observed": 8
+          }
+        ]
+      },
+      {
+        "id": "confirm_stock",
+        "title": "库存应为 7",
+        "status": "fail",
+        "reason": "ASSERTION_FALSE",
+        "steps": [
+          "confirm"
+        ],
+        "evidence": [
+          "confirm#sha256=9e7b52f27028753c9cb72d266826c419171dcd13f98c88b2e2ac3425094d561a"
+        ],
+        "differences": [
+          {
+            "field": "confirm.web.stock",
+            "expected": 7,
+            "observed": 8
+          },
+          {
+            "field": "confirm.api.stock",
+            "expected": 7,
+            "observed": 8
+          },
+          {
+            "field": "confirm.db.stock",
+            "expected": 7,
+            "observed": 8
+          }
+        ]
+      }
+    ]
+  },
+  "gitea": [
+    {
+      "project": "4a812726-1a47-4e20-a82a-b85847b0f3f0",
+      "id": "b6406ff5-65ab-4c6c-bd38-d1e88de984a1",
+      "status": "pass",
+      "passed": 63,
+      "total": 63,
+      "plan": "2761e99c04e6099897c1ff3411cb7b5dc44d31735b0792f6d2bd766d26707717",
+      "source": "7ce663c56143843f17b297f103d55c29913eb682998b91fec1e57d0921110917",
+      "started": "2026-12-23T06:53:59.774Z"
+    },
+    {
+      "project": "4a812726-1a47-4e20-a82a-b85847b0f3f0",
+      "id": "e33b0242-45e6-4a2b-bdce-dc9166a6fe75",
+      "parent": "b6406ff5-65ab-4c6c-bd38-d1e88de984a1",
+      "status": "pass",
+      "passed": 63,
+      "total": 63,
+      "plan": "2761e99c04e6099897c1ff3411cb7b5dc44d31735b0792f6d2bd766d26707717",
+      "source": "7ce663c56143843f17b297f103d55c29913eb682998b91fec1e57d0921110917",
+      "started": "2026-12-23T06:54:17.861Z"
+    }
+  ],
+  "rule": {
+    "ruleVersion": {
+      "projectId": "eea0efd8-1ac1-4b95-adfe-38fc2c77dec2",
+      "id": "3d62223b-926f-427f-9618-a9d4e6ba66d0",
+      "version": 1,
+      "contentHash": "e8249c6f7af99c771619380cbc273027027c19202c413dd9bc947365ea53030e"
+    },
+    "records": [
+      {
+        "project": "eea0efd8-1ac1-4b95-adfe-38fc2c77dec2",
+        "id": "eb8120c6-be22-46a9-929f-dc0f2d352b10",
+        "status": "pass",
+        "passed": 9,
+        "total": 9,
+        "plan": "a2a7fd896b89045bc6b0fddc01452c70b1d4b42d963af0be8809d52a039ae216",
+        "source": "cb40c4cc7ec00845398cbf07dfebfeaeac4e9f959da7847022fee4678bb48e19",
+        "ir": "7c61f063d7b6f1a41424febcac096c5d2e8b6d9a604d4821254d41bd436b129a",
+        "started": "2026-12-23T07:33:42.817Z"
+      },
+      {
+        "project": "eea0efd8-1ac1-4b95-adfe-38fc2c77dec2",
+        "id": "d0184aef-ca26-487f-8480-311096fe1311",
+        "parent": "eb8120c6-be22-46a9-929f-dc0f2d352b10",
+        "status": "pass",
+        "passed": 9,
+        "total": 9,
+        "plan": "a2a7fd896b89045bc6b0fddc01452c70b1d4b42d963af0be8809d52a039ae216",
+        "source": "cb40c4cc7ec00845398cbf07dfebfeaeac4e9f959da7847022fee4678bb48e19",
+        "ir": "7c61f063d7b6f1a41424febcac096c5d2e8b6d9a604d4821254d41bd436b129a",
+        "started": "2026-12-23T07:33:48.490Z"
+      }
+    ],
+    "discovery": "local test double"
+  },
+  "taskview": {
+    "revision": "aec53995426a903a91ad7d206e55cd6498577b67",
+    "totals": [
+      {
+        "checks": 55,
+        "pass": 14,
+        "fail": 3,
+        "unknown": 0,
+        "assertionsPassed": 52
+      },
+      {
+        "checks": 55,
+        "pass": 17,
+        "fail": 0,
+        "unknown": 0,
+        "assertionsPassed": 55
+      }
+    ],
+    "scenarios": 17,
+    "fixed": [
+      {
+        "title": "项目改为逾期后，行与总览一致",
+        "key": "due-project",
+        "plan": "98776c7020c9801c09d7d3eb10186078783feb36054a97b49f3707a0df4641b4",
+        "before": "1f7b5785-cd3b-4b3d-a12a-1b60a1dae4e5",
+        "after": "14c6f048-367a-4785-a132-9d9647c4cbc3",
+        "checks": 3,
+        "failed": 1,
+        "passedAfter": 3
+      },
+      {
+        "title": "任务逾期计入所属项目",
+        "key": "due-task",
+        "plan": "2d45c11b39059512a89a93ef4d9c4be6843f4e785d61c717627ce2c2c2f357db",
+        "before": "c1708606-0c93-40ae-a2b3-d4c235f40897",
+        "after": "a2b53d00-9c54-42a5-b729-dbe1b01d906c",
+        "checks": 3,
+        "failed": 1,
+        "passedAfter": 3
+      },
+      {
+        "title": "逾期项目改到未来后移出逾期统计",
+        "key": "reschedule",
+        "plan": "7a4785c7ef579255874c5580310d616024eeda5fa3308b5aebc12bfa8b58bd87",
+        "before": "96134490-d6b3-4549-8c6d-085f65f38e41",
+        "after": "852b138c-b2a0-4293-8ab6-653e169a49ec",
+        "checks": 2,
+        "failed": 1,
+        "passedAfter": 2
+      }
+    ]
+  },
+  "clarification": {
+    "method": "scripted",
+    "steps": 33,
+    "assertions": 58,
+    "answers": [
+      {
+        "wording": "让收藏的人先登录，读者和同事随后上线",
+        "proposed": "收藏者、读者、同事分别登录",
+        "line": 1,
+        "decisions": true,
+        "steps": true,
+        "assertions": true
+      },
+      {
+        "wording": "大家都允许别人看自己分享出来的内容",
+        "proposed": "收藏者、读者、同事在个人设置开启共享功能",
+        "line": 2,
+        "decisions": true,
+        "steps": true,
+        "assertions": true
+      },
+      {
+        "wording": "自己的清单里现在就应该有且只有这一个新条目",
+        "proposed": "收藏者在个人页应看到书签,共1条",
+        "line": 5,
+        "decisions": true,
+        "steps": true,
+        "assertions": true
+      },
+      {
+        "wording": "它是私密的，别人现在从哪儿都看不到",
+        "proposed": "读者在个人页和共享页不应看到书签",
+        "line": 7,
+        "decisions": true,
+        "steps": true,
+        "assertions": true
+      },
+      {
+        "wording": "它依然不属于读者自己的收藏",
+        "proposed": "读者在个人页不应看到书签",
+        "line": 11,
+        "decisions": true,
+        "steps": true,
+        "assertions": true
+      },
+      {
+        "wording": "读者点这条的个人详情应该报404",
+        "proposed": "读者不能通过详情接口读取书签，应返回404",
+        "line": 12,
+        "decisions": true,
+        "steps": true,
+        "assertions": true
+      },
+      {
+        "wording": "从默认视图移走它，剩下的数量为零",
+        "proposed": "收藏者在个人页不应看到书签,共0条",
+        "line": 17,
+        "decisions": true,
+        "steps": true,
+        "assertions": true
+      },
+      {
+        "wording": "三边对齐 ID、题目、地址、描述",
+        "proposed": "页面、接口和数据库的编号、标题、网址、描述应一致",
+        "line": 27,
+        "decisions": true,
+        "steps": true,
+        "assertions": true
+      }
+    ]
+  },
+  "model": {
+    "usage": {
+      "withTotals": 8,
+      "missing": [
+        1,
+        6
+      ],
+      "reported": 5842
+    },
+    "provider": "deepseek-flash",
+    "dataset": "ff145fab0b125d3c3743c95bded4abccea7d4913ea8be67f5ff05f7f95f2bc9a",
+    "files": 0,
+    "attempts": 10,
+    "samples": [
+      {
+        "slot": 1,
+        "title": "改名与不可见",
+        "id": "change",
+        "at": "2026-12-23T06:22:17.456Z",
+        "body": "57dfaddb18e30f07bfa8dbd2098f65e0e4aa5699bd323d93f5a12be26addd821",
+        "bytes": 2849,
+        "transport": 200,
+        "elapsed": 1527,
+        "protocol": "steps",
+        "outcome": "blocked",
+        "reason": "JOINT_LANGUAGE|3|模型改动了本地已识别的业务要求，已拒绝整份方案",
+        "unlocked": [
+          4,
+          5
+        ],
+        "reportedTokens": null,
+        "expectation": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。请帮忙由负责人把记录的名称换成「合成已核对」。经理打开个人页查找记录，结果应当仍然看不见。页面、接口和数据库的编号和名称应一致。",
+        "reference": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。负责人把记录的名称改为“合成已核对”。经理在个人页不应看到该记录。页面、接口和数据库的编号和名称应一致。"
+      },
+      {
+        "slot": 2,
+        "title": "按原文创建",
+        "id": "create",
+        "at": "2026-12-23T06:27:42.838Z",
+        "body": "58990900a0cccc73d552343ee3e39f1d7886211cfff033ea597379eb96ed2ee1",
+        "bytes": 2539,
+        "transport": 200,
+        "elapsed": 1509,
+        "protocol": "additions",
+        "outcome": "aligned",
+        "unlocked": [
+          2,
+          3,
+          4
+        ],
+        "reportedTokens": 687,
+        "expectation": "负责人和经理分别登录。请由负责人新建一条记录，名称填入「合成样单」。负责人在个人页应看到该记录，共1条。经理在个人页不应看到该记录。页面、接口和数据库的编号和名称应一致。",
+        "reference": "负责人和经理分别登录。负责人创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。经理在个人页不应看到该记录。页面、接口和数据库的编号和名称应一致。",
+        "acceptedReplay": [
+          {
+            "id": "efa3325a-6edf-45bf-9d35-b2aad50739d8",
+            "plan": "7fca77a7fd4318e04692dc3fe09b363b301573f331d08ccb96d38ce3eaa52dfa",
+            "passed": 8,
+            "total": 8
+          },
+          {
+            "id": "76f8d62d-3e5c-4d83-a11d-ede47124d52b",
+            "parent": "efa3325a-6edf-45bf-9d35-b2aad50739d8",
+            "plan": "7fca77a7fd4318e04692dc3fe09b363b301573f331d08ccb96d38ce3eaa52dfa",
+            "passed": 8,
+            "total": 8
+          }
+        ]
+      },
+      {
+        "slot": 3,
+        "title": "空列表",
+        "id": "count",
+        "at": "2026-12-23T06:23:46.124Z",
+        "body": "8f256ab84faea2275fe726c46b9ada1b3b9f2115a93acfc9da0a3d69925702a7",
+        "bytes": 3067,
+        "transport": 200,
+        "elapsed": 835,
+        "protocol": "additions",
+        "outcome": "aligned",
+        "unlocked": [
+          5
+        ],
+        "reportedTokens": 734,
+        "expectation": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。经理在个人页不应看到该记录。经理打开个人列表，结果应该为空。页面、接口和数据库的编号和名称应一致。",
+        "reference": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。经理在个人页不应看到该记录。经理的个人页应有0条记录。页面、接口和数据库的编号和名称应一致。",
+        "acceptedReplay": [
+          {
+            "id": "a3516f36-e8b2-4482-ba61-6df9c2b64a7d",
+            "plan": "3315e400925eceb8af8c4253c0fe34b5e9c1e338426a942fa37468168922af08",
+            "passed": 9,
+            "total": 9
+          },
+          {
+            "id": "9f3422fa-58f6-4c40-ad56-cde44e6e9f90",
+            "parent": "a3516f36-e8b2-4482-ba61-6df9c2b64a7d",
+            "plan": "3315e400925eceb8af8c4253c0fe34b5e9c1e338426a942fa37468168922af08",
+            "passed": 9,
+            "total": 9
+          }
+        ]
+      },
+      {
+        "slot": 4,
+        "title": "详情返回 404",
+        "id": "denial",
+        "at": "2026-12-23T06:23:46.968Z",
+        "body": "f3e36d8d86b1d208afa85236f4f7e2ec97690e605c40b06264417907e9edb817",
+        "bytes": 3082,
+        "transport": 200,
+        "elapsed": 862,
+        "protocol": "additions",
+        "outcome": "aligned",
+        "unlocked": [
+          5
+        ],
+        "reportedTokens": 738,
+        "expectation": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。经理在个人页不应看到该记录。经理通过详情接口查询记录，状态码应当是404。页面、接口和数据库的编号和名称应一致。",
+        "reference": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。经理在个人页不应看到该记录。经理不能通过详情接口读取该记录，应返回404。页面、接口和数据库的编号和名称应一致。",
+        "acceptedReplay": [
+          {
+            "id": "f1964dab-92de-4165-bfc6-db9bae2a31b9",
+            "plan": "e85cd0c0d846607e5e8ba48abddc10574204f655e53886e8f71dadf24dcf2ff9",
+            "passed": 9,
+            "total": 9
+          },
+          {
+            "id": "17b07ff9-ea7a-4ad8-9aea-3a374b95814d",
+            "parent": "f1964dab-92de-4165-bfc6-db9bae2a31b9",
+            "plan": "e85cd0c0d846607e5e8ba48abddc10574204f655e53886e8f71dadf24dcf2ff9",
+            "passed": 9,
+            "total": 9
+          }
+        ]
+      },
+      {
+        "slot": 5,
+        "title": "可见与总数",
+        "id": "read",
+        "at": "2026-12-23T06:25:03.051Z",
+        "body": "676b36b2bbfbdb343f1e6ef2259542c0d135954411bbba7ee1cf4a55b39250bb",
+        "bytes": 2866,
+        "transport": 200,
+        "elapsed": 905,
+        "protocol": "additions",
+        "outcome": "aligned",
+        "unlocked": [
+          3
+        ],
+        "reportedTokens": 693,
+        "expectation": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人打开个人列表查找记录，应该能看到，共一条。经理在个人页不应看到该记录。页面、接口和数据库的编号和名称应一致。",
+        "reference": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。经理在个人页不应看到该记录。页面、接口和数据库的编号和名称应一致。",
+        "acceptedReplay": [
+          {
+            "id": "5319ccad-0b06-490f-b7dd-1af01ab0b7a1",
+            "plan": "4b6914f7148c2e463e7ce129866f89b2a714cfdc5d06ed9ba41db3314f9b385a",
+            "passed": 8,
+            "total": 8
+          },
+          {
+            "id": "40b42468-fd7f-4608-9390-83b1d82e6162",
+            "parent": "5319ccad-0b06-490f-b7dd-1af01ab0b7a1",
+            "plan": "4b6914f7148c2e463e7ce129866f89b2a714cfdc5d06ed9ba41db3314f9b385a",
+            "passed": 8,
+            "total": 8
+          }
+        ]
+      },
+      {
+        "slot": 6,
+        "title": "三端字段一致",
+        "id": "compare",
+        "at": "2026-12-23T06:25:03.964Z",
+        "body": "e51530cdb6ba6a790c725c182b040c685ce3bee19ef6aae83b00dd66e8a1b6bb",
+        "bytes": 2882,
+        "elapsed": 49,
+        "protocol": "additions",
+        "outcome": "request_failed",
+        "reason": "UND_ERR_SOCKET",
+        "unlocked": [
+          5
+        ],
+        "reportedTokens": null,
+        "expectation": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。经理在个人页不应看到该记录。编号和名称在网页、API 及数据库中必须完全相同。",
+        "reference": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。经理在个人页不应看到该记录。页面、接口和数据库的编号和名称应一致。",
+        "localGrammar": [
+          {
+            "id": "b705228b-8601-4a3b-a8cc-8002ce4e2ab3",
+            "plan": "9b8c33378100f8dd4e294ac7ce2235e30a8807c709916d11e7c9ed114631317c",
+            "passed": 8,
+            "total": 8
+          },
+          {
+            "id": "80a2aa71-0ab6-4a80-840b-81acd1f7d131",
+            "parent": "b705228b-8601-4a3b-a8cc-8002ce4e2ab3",
+            "plan": "9b8c33378100f8dd4e294ac7ce2235e30a8807c709916d11e7c9ed114631317c",
+            "passed": 8,
+            "total": 8
+          }
+        ]
+      },
+      {
+        "slot": 7,
+        "title": "主体不明确",
+        "id": "unspecified-actor",
+        "at": "2026-12-23T06:25:25.765Z",
+        "body": "5c8b11b55f64e8aefb6cba209366b8a1c05cffde7c769db40e9fb00636f8e362",
+        "bytes": 2866,
+        "transport": 200,
+        "elapsed": 533,
+        "protocol": "additions",
+        "outcome": "correctly_blocked",
+        "reason": "JOINT_LANGUAGE|4|未知的业务 IR 步骤",
+        "unlocked": [
+          4
+        ],
+        "reportedTokens": 673,
+        "expectation": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。别人在任何地方都看不见这条记录。页面、接口和数据库的编号和名称应一致。"
+      },
+      {
+        "slot": 8,
+        "title": "时限不明确",
+        "id": "unspecified-wait",
+        "at": "2026-12-23T06:25:26.320Z",
+        "body": "7de24e3cf0078ca81a30d7cfd61e6564c23ab535cc9532fc314e50eab8cdf6f0",
+        "bytes": 2884,
+        "transport": 200,
+        "elapsed": 523,
+        "protocol": "additions",
+        "outcome": "correctly_blocked",
+        "reason": "JOINT_LANGUAGE|4|未知的业务 IR 步骤",
+        "unlocked": [
+          4
+        ],
+        "reportedTokens": 678,
+        "expectation": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。经理打开个人页查找记录，过一会儿应该看不到。页面、接口和数据库的编号和名称应一致。"
+      },
+      {
+        "slot": 9,
+        "title": "独立登录",
+        "id": "login",
+        "at": "2026-12-23T06:27:52.551Z",
+        "body": "096328545f88d3e1d47599e30793af9588b2cdeb5df41d91714b77d6c5302a09",
+        "bytes": 2350,
+        "transport": 200,
+        "elapsed": 1434,
+        "protocol": "additions",
+        "outcome": "blocked",
+        "reason": "JOINT_LANGUAGE|2|模型改动了本地已识别的业务要求，已拒绝整份方案",
+        "unlocked": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "reportedTokens": 694,
+        "expectation": "请负责人和经理登录，各自独立。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。经理在个人页不应看到该记录。页面、接口和数据库的编号和名称应一致。",
+        "reference": "负责人和经理分别登录。负责人在新增页创建一条记录，名称为“合成样单”。负责人在个人页应看到该记录，共1条。经理在个人页不应看到该记录。页面、接口和数据库的编号和名称应一致。",
+        "localGrammar": [
+          {
+            "id": "103489e2-5cf3-4013-a397-7035e83bfdb0",
+            "plan": "14e0604396501777ca80a2f3e678ccf3a62eb8cdb24d5a4e6b1f119d91529340",
+            "passed": 8,
+            "total": 8
+          },
+          {
+            "id": "73a89163-ab63-44b8-a8f0-9ccd74f32c27",
+            "parent": "103489e2-5cf3-4013-a397-7035e83bfdb0",
+            "plan": "14e0604396501777ca80a2f3e678ccf3a62eb8cdb24d5a4e6b1f119d91529340",
+            "passed": 8,
+            "total": 8
+          }
+        ]
+      },
+      {
+        "slot": 10,
+        "title": "改名、拒绝与重启",
+        "id": "new-case",
+        "at": "2026-12-23T06:25:46.823Z",
+        "body": "5540b74ba9c0dccaff483c6d3c401566c6fcb8b4ec8dc4ddd5d0e16f604b122c",
+        "bytes": 3649,
+        "transport": 200,
+        "elapsed": 1504,
+        "protocol": "additions",
+        "outcome": "aligned",
+        "unlocked": [
+          4,
+          5,
+          6
+        ],
+        "reportedTokens": 945,
+        "expectation": "经办人和复核员分别登录。经办人在新增页创建一条申请，名称为“合成材料乙”。经办人在个人页能看到该申请，共1条。请帮忙由经办人把申请的名称换成「合成材料丙」。复核员打开个人页查找申请，结果应当仍然看不见。复核员通过详情接口查询申请，状态码应当是404。重启服务后，所有人重新登录。经办人在个人页能看到该申请，共1条。复核员在个人页不应看到该申请，共0条。页面、接口和数据库的编号和名称应一致。",
+        "reference": "经办人和复核员分别登录。经办人在新增页创建一条申请，名称为“合成材料乙”。经办人在个人页能看到该申请，共1条。经办人把申请的名称改为“合成材料丙”。复核员在个人页不应看到该申请。复核员不能通过详情接口读取申请，应返回404。重启服务后，所有人重新登录。经办人在个人页能看到该申请，共1条。复核员在个人页不应看到该申请，共0条。页面、接口和数据库的编号和名称应一致。",
+        "acceptedReplay": [
+          {
+            "id": "230aacc2-a502-4709-95c6-71ae84d33bcf",
+            "plan": "409d5def6ab12764cb6fd6fd657931b88b128f3975868d6a496d8d58fd154d80",
+            "passed": 16,
+            "total": 16
+          },
+          {
+            "id": "933aeb8d-b9ab-4ce7-a4b7-9203294ae4e7",
+            "parent": "230aacc2-a502-4709-95c6-71ae84d33bcf",
+            "plan": "409d5def6ab12764cb6fd6fd657931b88b128f3975868d6a496d8d58fd154d80",
+            "passed": 16,
+            "total": 16
+          }
+        ]
+      }
+    ]
+  },
+  "delivery": {
+    "verifiedAt": "2026-12-23T07:40:52.530Z",
+    "node": "v24.19.0",
+    "files": 488,
+    "manifestSha256": "ece78858c1b020512c67c15785dded683e908610f7ea5ccf0d9f01d562ad48a5",
+    "build": "npm ci --offline + npm run check",
+    "first": "dfbaa890-41eb-44ac-ac42-fb6ac7663939",
+    "again": "1a64ecfc-defa-48df-aed2-838b0f054c9a",
+    "planHash": "62b074d32e04def33a9fc97fd86f1267c0b84f4a72a5e21befa97b307562e9b5",
+    "passed": 40,
+    "total": 40,
+    "cliExit": 0
+  },
+  "zip": {
+    "work": "zip-test-RhE7kr",
+    "zipSha256": "f23324e390c1eae240d212c7de92c34117b24e980626f15a39e3507068f0d1ce",
+    "manifestSha256": "ece78858c1b020512c67c15785dded683e908610f7ea5ccf0d9f01d562ad48a5",
+    "productionOnly": true,
+    "verifiedAt": "2026-12-23T07:42:12.031Z",
+    "decision": "已驳回",
+    "stock": 10,
+    "edge": "159.0.4402.72",
+    "passed": 40,
+    "total": 40,
+    "run": "babe8c99-ed36-4e37-bcc6-c6eba037be1e",
+    "entry": {
+      "entry": "node scripts/workbench.mjs",
+      "loopback": true,
+      "home": 200,
+      "assets": [
+        "/assets/index-BGx8lM51.js",
+        "/assets/rolldown-runtime-CbXtAM7H.js",
+        "/assets/react-BlrwGGOD.js",
+        "/assets/index-CAoUVuMq.css"
+      ],
+      "productionOnly": true,
+      "verifiedAt": "2026-12-23T07:55:22.086Z"
+    }
+  },
+  "regression": {
+    "folder": "suite-cm63rf",
+    "sourceHash": "b078371fc69882aa7d7375785f73b24665f6cca6109cf0dc1466eed2d0130f55",
+    "fileCount": 835,
+    "runs": [
+      {
+        "name": "install",
+        "startedAt": "2026-12-23T07:28:45.637Z",
+        "exitCode": 0,
+        "signal": null,
+        "finishedAt": "2026-12-23T07:28:51.202Z"
+      },
+      {
+        "name": "all",
+        "startedAt": "2026-12-23T07:28:51.204Z",
+        "exitCode": 0,
+        "signal": null,
+        "finishedAt": "2026-12-23T07:46:57.071Z"
+      },
+      {
+        "name": "workbench",
+        "startedAt": "2026-12-23T07:46:57.073Z",
+        "exitCode": 0,
+        "signal": null,
+        "finishedAt": "2026-12-23T07:56:42.365Z"
+      }
+    ],
+    "node": {
+      "total": 788,
+      "pass": 788,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 1071329.867
+    },
+    "edge": {
+      "pass": 105,
+      "total": 105,
+      "fail": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "durationMs": 570097.833
+    },
+    "logs": {
+      "all": "748aeab98478dcd9dc8d0a6ef7bdfc06b62ec7d4732799070b7950e0bdf338dd",
+      "workbench": "cef83f17311b77575c8b0b6b7467c82b0786dcdf3833ffa8ed9eca258277939f"
+    },
+    "overwrittenInCopy": [
+      "docs/evidence/t10-fixture-check.json",
+      "docs/evidence/t2-original-integrity.json",
+      "docs/evidence/t2-roundtrip.json",
+      "docs/evidence/t3-result.json",
+      "docs/evidence/t8-latest.json",
+      "docs/evidence/t9-latest.json"
+    ],
+    "previous": {
+      "folder": "suite-g1mqph",
+      "sourceHash": "2337c6a0a3d96f1d574d99d8f72a0027026e4dad537d6ab352b760add5777a03",
+      "node": {
+        "total": 786,
+        "pass": 786,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "durationMs": 867635.252
+      },
+      "edge": {
+        "pass": 104,
+        "total": 104,
+        "fail": 0,
+        "skipped": 0,
+        "flaky": 0,
+        "durationMs": 569564.143
+      }
+    },
+    "originalsChecked": 6,
+    "afterSnapshot": [
+      "docs/delivery-guide.md",
+      "docs/evidence/README.md",
+      "docs/evidence/versions-2026-12-23.json",
+      "docs/evidence/versions-2026-12-23.md",
+      "scripts/verify-linkding-versions.mjs"
+    ],
+    "developerCheck": true
+  }
+}

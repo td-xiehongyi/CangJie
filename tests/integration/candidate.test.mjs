@@ -6,11 +6,12 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {createServer} from 'node:http';
+import {listenLoopback} from '../../apps/host/dist/execution/ports.js';
 import {spawnSync,spawn} from 'node:child_process';
 import {validateContract} from '@website-verification/contracts/validate';
 const root=fileURLToPath(new URL('../../',import.meta.url)),secret='SYNTHETIC-T4-KEY-do-not-export';
 async function api(){assert.ok(existsSync(join(root,'apps/host/dist/model/provider.js')),'T4 model provider must exist');return Object.assign({},await import('../../apps/host/dist/model/provider.js'),await import('../../apps/host/dist/model/context.js'),await import('../../apps/host/dist/model/credentials.js'),await import('../../apps/host/dist/model/budget.js'));}
-async function fixture(t,reply={ok:true},status=200){const requests=[];const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;requests.push({path:req.url,headers:req.headers,body:JSON.parse(body)});const data=typeof reply==='function'?await reply(requests.length):{choices:[{finish_reason:'stop',message:{content:JSON.stringify(reply)}}],usage:{prompt_tokens:12,completion_tokens:8,total_tokens:20}};res.writeHead(status,{'content-type':'application/json','connection':'close'});res.end(JSON.stringify(data));});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));return {url:`http://127.0.0.1:${server.address().port}`,requests};}
+async function fixture(t,reply={ok:true},status=200){const requests=[];const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;requests.push({path:req.url,headers:req.headers,body:JSON.parse(body)});const data=typeof reply==='function'?await reply(requests.length):{choices:[{finish_reason:'stop',message:{content:JSON.stringify(reply)}}],usage:{prompt_tokens:12,completion_tokens:8,total_tokens:20}};res.writeHead(status,{'content-type':'application/json','connection':'close'});res.end(JSON.stringify(data));});await listenLoopback(server);t.after(()=>new Promise(r=>server.close(r)));return {url:`http://127.0.0.1:${server.address().port}`,requests};}
 async function project(){const dir=join(root,'.local-data/model-tests',randomUUID());await mkdir(dir,{recursive:true});await writeFile(join(dir,'summary.md'),'synthetic project; password="private-value"; API_KEY="'+secret+'"\nGET /tickets');await writeFile(join(dir,'.env'),'TOKEN=private-value');return dir;}
 async function setup(t,reply,status){const a=await api(),f=await fixture(t,reply,status),dir=await project(),config={serviceUrl:f.url,model:'explicit-test-model'},keys=new a.ModelCredentials();t.after(()=>keys.close());const credentialRef=await keys.set(f.url,secret,{remember:false});config.credentialRef=credentialRef;const provider=new a.ModelProvider(config,keys,new a.ModelBudget()),request={projectId:'test-project',root:dir,entries:[{path:'summary.md',contentType:'summary'}],serviceUrl:f.url};const disclosure=await a.disclose(request),consent=a.confirmDisclosure(disclosure,true);return {a,...f,dir,config,keys,provider,request,disclosure,consent};}
 test('unconfigured model never calls and configured model is sent unchanged',async t=>{const x=await setup(t);const blank=new x.a.ModelProvider({...x.config,model:''},x.keys,new x.a.ModelBudget());await assert.rejects(blank.checkConnection(),/MODEL_REQUIRED/);assert.equal(x.requests.length,0);const r=await x.provider.checkConnection();assert.equal(r.value.ok,true);assert.equal(x.requests[0].body.model,'explicit-test-model');assert.equal(x.requests[0].path,'/chat/completions');assert.deepEqual(x.requests[0].body.response_format,{type:'json_object'});assert.ok(JSON.stringify(x.requests[0].body.messages).toLowerCase().includes('json'));});
@@ -150,4 +151,41 @@ test('actor listed as an operation is a bounded output revision, not a missing e
  const spec=JSON.parse(await readFile(join(root,'tests/fixtures/title-update.json'),'utf8'));
  const x=await candidateFixture(t,async n=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(n===1?{...spec,requiredCapabilities:[...spec.requiredCapabilities,'owner']}:spec)}}],usage:{total_tokens:20}}));
  const result=await(await task(x)).run();assert.equal(result.phase,'awaiting_trial');assert.equal(result.validation.gateResults.admitted,true);assert.equal(result.budget.calls,2);assert.equal(result.revisionIndex,1);assert.equal(x.requests.length,2);assert.equal(result.drafts[0].value.invalidOutput,'INVALID_CAPABILITY_DECLARATION');
+});
+
+test('a rejected intent mismatch produces public guidance once, then a fresh candidate qualifies independently',async t=>{
+ const spec=JSON.parse(await readFile(join(root,'tests/fixtures/title-update.json'),'utf8'));
+ const broken=structuredClone(spec);
+ for(const step of broken.steps)if(step.operationId!=='update')step.bindings.intent={op:'const',value:'ONLY-IN-PREVIOUS-OUTPUT'};
+ const x=await candidateFixture(t,async n=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(n===1?broken:spec)}}],usage:{total_tokens:17}}));
+ const candidate=await task(x),result=await candidate.run();
+ assert.equal(result.phase,'awaiting_trial');
+ assert.equal(result.revisionIndex,1);
+ assert.equal(result.budget.calls,2);
+ assert.equal(result.budget.tokens,34);
+ assert.equal(result.validation.gateResults.admitted,true);
+ assert.equal(result.validation.candidateHash,result.drafts[1].hash);
+ assert.deepEqual(result.drafts.map(d=>d.value),[broken,spec]);
+ const first=result.history.find(h=>h.kind==='validation_failed');
+ assert.deepEqual(first.diagnostics,['TITLE_UPDATE_INTENT_MISMATCH']);
+ assert.equal(first.validationRef,undefined);
+ const input=JSON.parse(x.requests[1].body.messages[1].content).input;
+ assert.deepEqual(input.diagnostics,first.diagnostics);
+ assert.match(input.revisionGuidance[0],/create.*update/i);
+ for(const privateText of ['ONLY-IN-PREVIOUS-OUTPUT','title-update-test-probe','c019','held-owner-77','priority-reset','CONTROL_MISMATCH'])assert.ok(!JSON.stringify(x.requests[1].body).includes(privateText));
+ const reopened=(await x.a.CandidateTask.open(candidate.id,x.keys)).snapshot();
+ assert.deepEqual(reopened.history,result.history);
+ assert.deepEqual(reopened.diagnostics,[]);
+});
+
+test('repeated mismatches stop at the existing revision limit without running HTTP or hiding the last failure',async t=>{
+ const spec=JSON.parse(await readFile(join(root,'tests/fixtures/title-update.json'),'utf8'));
+ spec.steps[3].bindings.intent={op:'const',value:'unrelated-filter'};
+ const x=await candidateFixture(t,spec),candidate=await task(x),result=await candidate.run();
+ assert.equal(result.status,'rejected');assert.equal(result.code,'REVISION_LIMIT_REACHED');
+ assert.equal(result.validation,undefined);assert.equal(result.trial,undefined);
+ assert.equal(result.budget.calls,3);assert.equal(result.drafts.length,3);
+ assert.deepEqual(result.history.filter(h=>h.kind==='validation_failed').map(h=>h.diagnostics),Array(3).fill(['TITLE_QUERY_INTENT_MISMATCH']));
+ await (await x.a.CandidateTask.open(candidate.id,x.keys)).run();
+ assert.equal(x.requests.length,3);
 });

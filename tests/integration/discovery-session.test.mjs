@@ -30,6 +30,7 @@ test('full-file analysis restores compact citation IDs before validating and sav
   assert.equal(done.status,'completed');assert.equal(x.requests.length,1);
   assert.ok(x.requests[0].body.messages[0].content.includes('integer IDs'));
   assert.match(x.requests[0].body.messages[0].content,/suggestedAnswers/);
+  for(const term of ['hasMore','可见集合','空字符串'])assert.ok(x.requests[0].body.messages[0].content.includes(term),term);
   assert.match(x.requests[0].body.messages[0].content,/Chinese/);
   const source=initial.reads.find(r=>r.ref.path.endsWith('orders.ts')).ref;
   assert.deepEqual(done.result.sourceRefs,[source]);

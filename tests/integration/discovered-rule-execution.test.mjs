@@ -1,3 +1,4 @@
+import {listenLoopback} from '../../apps/host/dist/execution/ports.js';
 import test,{mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {cp,readFile,mkdtemp,mkdir,rm} from 'node:fs/promises';
@@ -30,7 +31,7 @@ test('new UUID rule traverses isolated deterministic candidate, admission, test-
   const {createServer}=await import('node:http'),{writeFile}=await import('node:fs/promises');
   const spec=JSON.parse(await readFile('tests/fixtures/status-transition-template.json','utf8'));spec.ruleRef={id:bound.rule.id,version:bound.rule.version};spec.id='isolated-status-transition';
   const requests=[],server=createServer(async(req,res)=>{let raw='';for await(const c of req)raw+=c;requests.push(JSON.parse(raw));res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(spec)}}],usage:{total_tokens:20}}))});
-  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>{server.closeAllConnections();server.close(r)}));
+  await listenLoopback(server);t.after(()=>new Promise(r=>{server.closeAllConnections();server.close(r)}));
   const contextRoot=await mkdtemp(join(x.directory,'public-context-'));t.after(()=>rm(contextRoot,{recursive:true,force:true}));await writeFile(join(contextRoot,'public.md'),'Synthetic local status-ticket project.');
   const {ModelCredentials}=await import('../../apps/host/dist/model/credentials.js'),{CandidateTask}=await import('../../apps/host/dist/model/candidate.js'),{disclose,confirmDisclosure}=await import('../../apps/host/dist/model/context.js');
   const keys=new ModelCredentials();t.after(()=>keys.close());const serviceUrl=`http://127.0.0.1:${server.address().port}`,credentialRef=await keys.set(serviceUrl,'synthetic-s4-key',{remember:false}),context={projectId:x.rule.projectId,root:contextRoot,serviceUrl,entries:[{path:'public.md',contentType:'summary'}]};

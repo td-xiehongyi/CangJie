@@ -1,0 +1,147 @@
+import {test,expect} from '@playwright/test';
+import {join,resolve} from 'node:path';
+import {cp,mkdir,readFile,writeFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import {startWorkbench} from '../../apps/host/dist/api.js';
+
+test('inventory UI reviews gated actions, shows the three reads and downloads only a scoped grant',async({page},info)=>{
+  const root=resolve('output/ui-refresh/inventory-ui',randomUUID());
+  await mkdir(root,{recursive:true});
+  const host=await startWorkbench({directory:join(root,'workbench'),registryDirectory:join(root,'registry'),port:0});
+  const errors:string[]=[],calls:string[]=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',r=>{if(r.method()==='POST')calls.push(new URL(r.url()).pathname);});
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  const fits=async()=>await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+  const download=async(name:string)=>{
+    const [file]=await Promise.all([page.waitForEvent('download'),button(name).click()]);
+    const value=await readFile(await file.path(),'utf8');
+    expect(value).not.toContain(host.token);
+    return JSON.parse(value);
+  };
+  try{
+    await page.goto(host.url);
+    await page.getByRole('textbox',{name:'项目目录',exact:true}).fill(resolve('samples/materials'));
+    await button('导入源码').click();
+    await button('多角色联合验收').click();
+    await button('填入批准示例').click();
+    await expect(button('核对模型发送内容')).toHaveCount(0);
+    await button('从原文生成联合方案').click();
+    const review=page.getByRole('region',{name:'核对联合方案'});
+    await expect(review).toContainText('40 条条件');
+    await expect(review).toContainText('10 − 3 = 7');
+    await expect(review).toContainText('使用同一请求编号重发一次');
+    await expect(button('运行联合验收')).toBeDisabled();
+    await review.getByRole('checkbox',{name:/我已核对流程/}).check();
+    await button('运行联合验收').click();
+    const result=page.getByRole('article',{name:'本轮联合结果'});
+    await expect(result).toContainText('40 / 40 通过',{timeout:50000});
+    const trace=result.getByRole('region',{name:'领料审批与库存'});
+    await expect(trace.getByRole('row',{name:/申请人回读/})).toContainText('库存 7 · 1 笔');
+    await trace.screenshot({path:info.outputPath('inventory.png')});
+    await page.setViewportSize({width:390,height:844});
+    await fits();
+    const readings=trace.getByRole('table',{name:'各步骤的回执与三端读数'});
+    await expect(readings).toBeVisible();
+    expect(await readings.evaluate(node=>node.scrollWidth<=node.parentElement!.clientWidth+1)).toBe(true);
+    await trace.screenshot({path:info.outputPath('inventory-mobile.png')});
+    await result.getByText('查看修复交接与复现步骤').click();
+    const bundle=await download('下载结构化交接 JSON');
+    expect(bundle.status).toBe('pass');
+    expect(bundle.steps.find((s:any)=>s.id==='forbid').outcome).toBe('rejected');
+    await result.getByText('授权本机工具只读本次结果').click();
+    await expect(button('下载只读授权')).toBeDisabled();
+    await result.getByLabel(/我同意用本地文件/).check();
+    const grant=await download('下载只读授权');
+    expect(grant.permission).toBe('read');
+    await result.getByRole('button',{name:'撤销工具授权'}).click();
+    await expect(result).toContainText('已撤销后续访问');
+    await fits();
+    await page.setViewportSize({width:1360,height:960});
+    await button('核对原方案并复测').click();
+    await review.getByText('授权本机工具按此方案复测一次').click();
+    await expect(button('下载一次性复测授权')).toBeDisabled();
+    await review.getByLabel(/我已核对流程/).check();
+    await review.getByLabel(/我授权持有此文件/).check();
+    const next=await download('下载一次性复测授权');
+    expect(next.permission).toBe('retest');
+    expect(next.planHash).toBe(bundle.planHash);
+    await expect(button('按原方案运行联验复测')).toBeDisabled();
+    await review.getByRole('button',{name:'撤销工具授权'}).click();
+    await expect(review).toContainText('已撤销后续访问');
+    expect(calls.filter(p=>p.endsWith('/joint-runs'))).toHaveLength(1);
+    expect(calls.filter(p=>p.includes('/joint-model/'))).toHaveLength(0);
+    expect(errors).toEqual([]);
+  }finally{await host.close();}
+});
+
+test('matching wrong stock is visible on all three sources and the original approval plan retests the fix',async({page},info)=>{
+  test.setTimeout(150000);
+  const root=resolve('output/ui-refresh/inventory-ui',randomUUID()),site=join(root,'materials');
+  await mkdir(root,{recursive:true});
+  await cp(resolve('samples/materials'),site,{recursive:true});
+  const app=join(site,'src/site.ts'),source=await readFile(app,'utf8');
+  const bad=source.replace('remaining=remaining-?','remaining=remaining-?+1');
+  expect(bad).not.toBe(source);
+  await writeFile(app,bad);
+  const host=await startWorkbench({directory:join(root,'workbench'),registryDirectory:join(root,'registry'),port:0});
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  const review=page.getByRole('region',{name:'核对联合方案'});
+  const consent=review.getByRole('checkbox',{name:/我已核对流程/});
+  const result=page.getByRole('article',{name:'本轮联合结果'});
+  const trace=result.getByRole('region',{name:'领料审批与库存'});
+  const exportEvidence=async(name:string)=>{
+    const trigger=result.getByText('查看修复交接与复现步骤');
+    if(!await button('下载结构化交接 JSON').isVisible())await trigger.click();
+    const [file]=await Promise.all([page.waitForEvent('download'),button('下载结构化交接 JSON').click()]);
+    const text=await readFile(await file.path(),'utf8');
+    expect(text).not.toContain(host.token);
+    expect(text).not.toContain(root);
+    await writeFile(info.outputPath(name+'.json'),text);
+    return JSON.parse(text);
+  };
+  const calls:string[]=[];
+  page.on('request',r=>{if(r.method()==='POST')calls.push(new URL(r.url()).pathname);});
+  try{
+    await page.goto(host.url);
+    await page.getByRole('textbox',{name:'项目目录',exact:true}).fill(site);
+    await button('导入源码').click();
+    await button('多角色联合验收').click();
+    await button('填入批准示例').click();
+    await button('从原文生成联合方案').click();
+    await consent.check();
+    await button('运行联合验收').click();
+    await expect(result).toContainText('38 / 40 通过',{timeout:55000});
+    await expect(trace.getByText('库存应为 7',{exact:true})).toHaveCount(6);
+    await expect(trace.getByRole('row',{name:/申请人回读/})).toContainText('库存 8 · 1 笔');
+    await trace.screenshot({path:info.outputPath('stock-mismatch.png')});
+    const first=await exportEvidence('stock-failed');
+    expect(first.issues.map((c:{id:string})=>c.id)).toEqual(['decide_stock','confirm_stock']);
+    for(const c of first.issues){
+      expect(c.differences).toHaveLength(3);
+      for(const d of c.differences){expect(d.observed).toBe(8);expect(d.expected).toBe(7);}
+    }
+    await writeFile(app,source);
+    const indexed=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/source-projects'));
+    await button('重新读取最新文件').click();
+    expect((await indexed).status()).toBe(201);
+    await button('核对原方案并复测').click();
+    await expect(review).toContainText('沿用旧标准');
+    await expect(consent).not.toBeChecked();
+    await consent.check();
+    await button('按原方案运行联验复测').click();
+    await page.waitForURL(u=>!!u.searchParams.get('run')&&u.searchParams.get('run')!==first.runId);
+    await expect(result).toContainText('已消除 2',{timeout:55000});
+    await expect(result).toContainText('40 / 40 通过');
+    await expect(trace.getByText('库存应为 7',{exact:true})).toHaveCount(0);
+    const fixed=await exportEvidence('stock-fixed');
+    expect(fixed.status).toBe('pass');
+    expect(fixed.issues).toEqual([]);
+    expect(fixed.parentRunId).toBe(first.runId);
+    expect(fixed.planHash).toBe(first.planHash);
+    expect(fixed.irHash).toBe(first.irHash);
+    expect(fixed.sourceHash).not.toBe(first.sourceHash);
+    expect(calls.filter(p=>p.endsWith('/joint-runs'))).toHaveLength(2);
+    expect(calls.filter(p=>p.includes('/joint-model/'))).toHaveLength(0);
+  }finally{await host.close();}
+});

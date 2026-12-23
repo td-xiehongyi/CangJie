@@ -14,6 +14,7 @@ apps/core/target/
 *.pem
 *.key
 *.pfx
+*.grant.json
 
 # Generated deliveries, browser evidence and local acceptance sessions
 output/delivery/

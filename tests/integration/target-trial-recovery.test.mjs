@@ -4,6 +4,7 @@ import {readFile,mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {createServer} from 'node:http';
+import {listenLoopback} from '../../apps/host/dist/execution/ports.js';
 
 test('ticket mapping exposes the fields required by title invariants',async()=>{
   const {normalized}=await import('../../apps/host/dist/execution/mapping.js');
@@ -17,7 +18,7 @@ test('incomplete target evidence pauses and resumes the same candidate without a
   const spec=JSON.parse(await readFile('tests/fixtures/title-update.json','utf8'));
   let calls=0;
   const provider=createServer(async(req,res)=>{for await(const chunk of req){}calls++;res.writeHead(200,{'content-type':'application/json','connection':'close'});res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(spec)}}],usage:{total_tokens:20}}));});
-  await new Promise(r=>provider.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>provider.close(r)));
+  await listenLoopback(provider);t.after(()=>new Promise(r=>provider.close(r)));
   const directory=join(process.cwd(),'.local-data/trial-recovery-tests',randomUUID());
   const host=await startWorkbench({directory,registryDirectory:join(directory,'registry'),port:0});t.after(()=>host.close());
   const request=async(path,body)=>{const r=await fetch(host.url+'/api'+path,{method:body===undefined?'GET':'POST',headers:{authorization:`Bearer ${host.token}`,'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});const value=await r.json();assert.ok(r.ok,JSON.stringify(value));return value;};

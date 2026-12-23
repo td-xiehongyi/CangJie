@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {createServer} from 'node:http';
+import {listenLoopback} from '../../apps/host/dist/execution/ports.js';
 import {mkdir,mkdtemp,readFile,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 // @ts-ignore compiled host
@@ -13,7 +14,7 @@ for(const width of [1280,390])test(`rejected preparation starts only an explicit
   const required=JSON.parse(body.messages[1].content).input.executionRequirements;const selectedRule=JSON.parse(body.messages[1].content).input.rule.id;if(selectedRule==='save-rule')expect(required.assertionIds).toEqual(['saved-title']);
   const value=structuredClone(spec);if(requests.filter(r=>JSON.parse(r.messages[1].content).input.rule.id==='save-rule').length<=3||selectedRule!=='save-rule')value.assertions[0].id='wrong-obligation';
   res.writeHead(200,{'content-type':'application/json','connection':'close'});res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify({spec:value,reference:{applicable:['合成工单且完整查询'],excluded:['生产环境'],instructions:'提交后查询并核对实际保存标题。'}})}}],usage:{total_tokens:20}}));
- });await new Promise<void>(r=>provider.listen(0,'127.0.0.1',r));
+ });await listenLoopback(provider);
  const host=await startWorkbench({directory,registryDirectory:join(directory,'registry'),port:0});
  const request=async(path:string,body?:any)=>{const response=await fetch(host.url+'/api'+path,{method:body?'POST':'GET',headers:{authorization:'Bearer '+host.token,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});const value=await response.json();expect(response.ok,JSON.stringify(value)).toBe(true);return value};
  try{

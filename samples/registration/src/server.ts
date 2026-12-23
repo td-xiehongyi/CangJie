@@ -10,7 +10,7 @@ app.disable('x-powered-by');app.use(express.json({limit:'64kb'}));
 app.use((_req,res,next)=>{res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');next();});
 app.get('/',(_req,res)=>res.type('html').send(samplePage));
 app.get('/ui/style.css',(_req,res)=>res.type('css').send(sampleStyles));
-app.get('/ui/app.js',(_req,res)=>res.sendFile(fileURLToPath(new URL('./public/app.js',import.meta.url))));
+app.get('/ui/app.js',(_req,res)=>res.sendFile('app.js',{root:fileURLToPath(new URL('./public/',import.meta.url))}));
 app.get('/health',(_req,res)=>res.json({...db.prepare('SELECT * FROM metadata').get(),...publicBaseline(db)}));
 app.post('/sessions',(req,res)=>{
   const user=db.prepare('SELECT * FROM participants WHERE account=?').get(String(req.body.account??''));

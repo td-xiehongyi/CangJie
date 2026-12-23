@@ -19,7 +19,7 @@ export function validateScope(snapshot:SourceSnapshot,scope:AnalysisScope):void 
   if(!validateDiscoveryContract('AnalysisScope',scope).valid||scope.snapshotId!==snapshot.id||scope.projectId!==snapshot.projectId||sourceHash(JSON.stringify(scopeContent(scope)))!==scope.scopeHash)throw new SourceAccessError('INVALID_SCOPE','范围内容或项目已变化，请重新核对。');
 }
 const matches=(path:string,entries:string[])=>entries.some(p=>p==='.'||path===p||path.startsWith(p+'/'));
-function allowed(scope:AnalysisScope,path:string):boolean {
+export function allowed(scope:AnalysisScope,path:string):boolean {
   const normalized=path.toLowerCase();return matches(normalized,scope.allowedPaths)&&!matches(normalized,scope.excludedPaths)&&(scope.includeProjectTests||!isProjectTest(normalized));
 }
 export function scopedSourceFiles(snapshot:SourceSnapshot,scope:AnalysisScope):SourceFile[]{

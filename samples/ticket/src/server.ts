@@ -11,7 +11,7 @@ const tokens=new Map<string,string>();
 app.use((_req,res,next)=>{res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');next();});
 app.get('/',(_req,res)=>res.type('html').send(samplePage));
 app.get('/ui/style.css',(_req,res)=>res.type('css').send(sampleStyles));
-app.get('/ui/app.js',(_req,res)=>res.sendFile(fileURLToPath(new URL('./public/app.js',import.meta.url))));
+app.get('/ui/app.js',(_req,res)=>res.sendFile('app.js',{root:fileURLToPath(new URL('./public/',import.meta.url))}));
 app.get('/health',(_req,res)=>{const meta=db.prepare('SELECT * FROM metadata').get();res.json({...meta,...publicBaseline(db)});});
 app.post('/login',(req,res)=>{const user=db.prepare('SELECT * FROM users WHERE username=?').get(String(req.body.username??''));if(!user||typeof req.body.password!=='string'){res.status(401).json({error:'invalid login'});return;}const actual=scryptSync(req.body.password,String(user.salt),32);const expected=Buffer.from(String(user.passwordHash),'hex');if(!timingSafeEqual(actual,expected)){res.status(401).json({error:'invalid login'});return;}const token=randomUUID();tokens.set(token,String(user.id));res.json({token});});
 app.use((req,res,next)=>{const userId=tokens.get(req.headers.authorization?.replace(/^Bearer /,'')??'');if(!userId){res.status(401).json({error:'authentication required'});return;}res.locals.userId=userId;next();});

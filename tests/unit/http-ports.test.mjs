@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
+import {Server} from 'node:net';
+import {sampleSite} from '../support/sample-site.mjs';
 import {listenLoopback,availableLoopbackPort} from '../../apps/host/dist/execution/ports.js';
 const close=s=>new Promise((resolve,reject)=>s.close(e=>e?reject(e):resolve()));
 test('automatic HTTP ports work even when OS port zero would select a fetch-blocked port',async t=>{
@@ -24,4 +26,18 @@ test('automatic binding failures are bounded and available port probes close the
 
 test('invalid explicit ports are rejected rather than converted to automatic ports',async()=>{
   for(const port of [NaN,-1,65536]){const server=createServer();try{await assert.rejects(listenLoopback(server,port),{code:'ERR_SOCKET_BAD_PORT'});}finally{if(server.listening)await close(server);}}
+});
+
+test('an isolated registration sample stays reachable when the OS would assign a fetch-blocked port',async t=>{
+  const listen=Server.prototype.listen;
+  t.mock.method(Server.prototype,'listen',function(port,...args){
+    return listen.call(this,port===0?6667:port,...args);
+  });
+  const {url}=await sampleSite(t,'registration');
+  const response=await fetch(url+'/health').catch(error=>{
+    t.diagnostic('sample '+url+' /health: '+(error.cause?.code??error.cause?.message??error.name));
+    throw error;
+  });
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).seedVersion,'registration-seed-v1');
 });

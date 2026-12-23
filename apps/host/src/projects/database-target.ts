@@ -5,7 +5,8 @@ import ts from 'typescript';
  * Unprovable targets are gaps, even when a developer may know they are safe.
  */
 export function databaseTargetsUseTestEnvironment(file:string):boolean{
-  const program=ts.createProgram([file],{allowJs:true,noResolve:true,noLib:true});
+  // Only this file's local symbols participate. Skip ambient @types packages on every state poll.
+  const program=ts.createProgram([file],{allowJs:true,noResolve:true,noLib:true,types:[]});
   const source=program.getSourceFile(file);if(!source)return false;
   const checker=program.getTypeChecker();let safe=true;
   const unwrap=(e:ts.Expression):ts.Expression=>ts.isParenthesizedExpression(e)||ts.isAsExpression(e)||ts.isNonNullExpression(e)?unwrap(e.expression):e;

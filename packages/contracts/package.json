@@ -8,6 +8,18 @@
       "types": "./dist/types.d.ts",
       "default": "./dist/validate.js"
     },
+    "./business-ir": {
+      "types": "./dist/business-ir.d.ts",
+      "default": "./dist/business-ir.js"
+    },
+    "./joint": {
+      "types": "./dist/joint.d.ts",
+      "default": "./dist/joint.js"
+    },
+    "./repair": {
+      "types": "./dist/repair.d.ts",
+      "default": "./dist/repair.js"
+    },
     "./browser": {
       "types": "./dist/browser.d.ts",
       "default": "./dist/browser.js"

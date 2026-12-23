@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {readFile,writeFile,cp,mkdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {createServer} from 'node:http';
+import {listenLoopback} from '../../apps/host/dist/execution/ports.js';
 test('local workbench API guards mutations and preserves real empty state',async t=>{
   assert.ok(existsSync('apps/host/dist/api.js'),'T6 workbench API must exist');
   const {startWorkbench}=await import('../../apps/host/dist/api.js');
@@ -18,7 +19,7 @@ test('local workbench API guards mutations and preserves real empty state',async
 });
 test('scope changes retain project secrets; analysis budget survives retries',{timeout:30000},async t=>{
   const {startWorkbench}=await import('../../apps/host/dist/api.js');let calls=0;
-  const provider=createServer(async(req,res)=>{for await(const c of req){}calls++;res.writeHead(200,{'content-type':'application/json','connection':'close'});res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify({flow:{id:'submit',title:'提交'},pendingRules:[],mappingProposals:[],matchReasons:[]})}}],usage:{total_tokens:20}}));});await new Promise(r=>provider.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>provider.close(r)));
+  const provider=createServer(async(req,res)=>{for await(const c of req){}calls++;res.writeHead(200,{'content-type':'application/json','connection':'close'});res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify({flow:{id:'submit',title:'提交'},pendingRules:[],mappingProposals:[],matchReasons:[]})}}],usage:{total_tokens:20}}));});await listenLoopback(provider);t.after(()=>new Promise(r=>provider.close(r)));
   const host=await startWorkbench({directory:join(process.cwd(),'.local-data/workbench-tests',randomUUID()),port:0});t.after(()=>host.close());
   const token=(await(await fetch(host.url+'/api/session')).json()).token;
   const request=async(path,body)=>{const r=await fetch(host.url+'/api'+path,{method:body===undefined?'GET':'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});const data=await r.json();if(!r.ok)throw new Error(data.error);return data;};

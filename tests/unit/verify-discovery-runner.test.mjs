@@ -1,3 +1,4 @@
+import {readdirSync} from 'node:fs';
 import test,{mock} from 'node:test';
 import assert from 'node:assert/strict';
 // Exercise the real verification script's dispatch without launching builds.
@@ -14,4 +15,8 @@ test('full verification includes state regressions and retains individual deadli
   assert.ok(tests.args.includes('tests/integration/browser-engine.test.mjs'));
   assert.ok(tests.args.includes('--test-timeout=180000'));
   assert.equal(tests.options.timeout,1800000);
+  const inventory=['browser','contracts','integration','unit'].flatMap(group=>
+    readdirSync('tests/'+group).filter(file=>file.endsWith('.test.mjs')).map(file=>'tests/'+group+'/'+file));
+  assert.deepEqual(tests.args.filter(arg=>arg.endsWith('.test.mjs')).sort(),inventory.sort(),
+    'all must include every Node test file exactly once');
 });

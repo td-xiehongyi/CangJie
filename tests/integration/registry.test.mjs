@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {createServer} from 'node:http';
+import {listenLoopback} from '../../apps/host/dist/execution/ports.js';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const json=async p=>JSON.parse(await readFile(p,'utf8'));
 
@@ -20,7 +21,7 @@ test('T5 registry: real validation, review binding, immutable publication and ve
   const {digest}=await import('../../apps/host/dist/projects/inspect.js');
   const spec=await json(join(root,'tests/fixtures/title-update.json'));
   const server=createServer(async(req,res)=>{for await(const c of req){}res.setHeader('connection','close');res.setHeader('content-type','application/json');res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(spec)}}],usage:{total_tokens:20}}));});
-  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+  await listenLoopback(server);t.after(()=>new Promise(r=>server.close(r)));
   const directory=join(root,'.local-data/registry-tests',randomUUID());await mkdir(directory,{recursive:true});
   await writeFile(join(directory,'summary.md'),'Synthetic title update project');
   const source=join(directory,'target');await cp(join(root,'samples/ticket'),source,{recursive:true});

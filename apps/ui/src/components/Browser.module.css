@@ -41,3 +41,9 @@
  .section .action { padding:8px 12px }
  .controls { grid-template-columns:minmax(0,1fr) }
 }
+.picker { position:relative;background:var(--paper);border:1px solid var(--rule);margin:12px 0;isolation:isolate }
+.picker img { display:block;width:100%;height:auto }
+.picker button { position:absolute;padding:0;border:1px solid var(--indigo);min-height:0;min-width:0;border-radius:2px;background:rgba(68,77,199,.08);cursor:crosshair }
+.picker button:hover,.picker button:focus-visible,.picker button[aria-pressed=true] { outline:2px solid var(--indigo);outline-offset:2px;background:rgba(68,77,199,.18);z-index:1 }
+.original { white-space:pre-wrap;overflow-wrap:anywhere }
+.section select { max-width:100% }

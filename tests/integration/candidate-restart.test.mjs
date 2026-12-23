@@ -8,13 +8,27 @@ import {digest} from '../../apps/host/dist/projects/inspect.js';
 
 test('explicit replacement creates one finite new task and keeps exhausted history immutable',async t=>{
  await mkdir('output/candidate-recovery-20261016',{recursive:true});const directory=await mkdtemp(join(process.cwd(),'output/candidate-recovery-20261016/api-')),ids=[];
- mock.method(CandidateTask.prototype,'run',async function(){return this.snapshot()});t.after(()=>mock.restoreAll());
+ // Hold finalization after the journal has already recorded the rejection.
+ const finishing=Promise.withResolvers();
+ mock.method(CandidateTask.prototype,'run',async function(){await finishing.promise;return this.snapshot()});
+ t.after(()=>{finishing.resolve();mock.restoreAll()});
  const host=await startWorkbench({directory,registryDirectory:join(directory,'registry'),port:0});
  t.after(async()=>{await host.close();await rm(directory,{recursive:true,force:true});for(const id of ids)await rm(join(process.cwd(),'.local-data/candidates',id),{recursive:true,force:true})});
  const request=async(path,body,status=200)=>{const response=await fetch(host.url+'/api'+path,{method:body?'POST':'GET',headers:{authorization:'Bearer '+host.token,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const result=await response.json();assert.equal(response.status,status,JSON.stringify(result));return result};
  const {projectId}=await request('/projects',{directory:join(process.cwd(),'samples/ticket'),accountMode:'automatic'}),p=(await request('/state')).projects[0];await request(`/projects/${projectId}/confirm`,{environment:true,environmentHash:p.environmentHash});
  const path=`/projects/${projectId}/candidate`,body={ruleId:'save-rule',confirmRule:true};const first=await request(path,body,202);ids.push(first.candidateId);
  const file=join('.local-data/candidates',first.candidateId,'state.json'),saved=JSON.parse(await readFile(file,'utf8')),r=saved.record;Object.assign(r,{status:'rejected',phase:'stopped',code:'REVISION_LIMIT_REACHED',revisionIndex:2,budget:{calls:3,tokens:10000,startedAt:Date.now()-700000}});await writeFile(file,JSON.stringify({record:r,hash:digest(r)}));const original=await readFile(file,'utf8');
+ const waiting=(await request('/state')).projects[0];
+ assert.equal(waiting.candidate.status,'validating');
+ assert.equal(waiting.candidate.phase,'finalizing');
+ assert.equal(waiting.candidate.code,'');
+ assert.deepEqual(waiting.candidateFailures,[]);
+ assert.equal((await request(path,{ruleId:'duplicate-rule',confirmRule:true},400)).error,'CANDIDATE_BUSY');
+ finishing.resolve();
+ const complete=(await request('/state')).projects[0];
+ assert.equal(complete.candidate.status,'rejected');
+ assert.equal(complete.candidate.code,'REVISION_LIMIT_REACHED');
+ assert.equal(complete.candidateFailures[0].id,first.candidateId);
  assert.equal((await request(path,body,400)).error,'CANDIDATE_RESTART_REQUIRED');
  assert.equal((await request(path,{...body,restartCandidateId:'wrong-task'},400)).error,'STALE_CANDIDATE');
  const next=await request(path,{...body,restartCandidateId:first.candidateId},202);ids.push(next.candidateId);assert.notEqual(next.candidateId,first.candidateId);

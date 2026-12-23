@@ -1,10 +1,21 @@
 // Optional product trial. Supply only the seven public source files listed in
-// docs/PRODUCTIZATION.md. No network fetches, installations or upstream edits.
+// docs/PRODUCTIZATION.md. No external requests, installations or upstream edits.
+import {createServer} from 'node:http';
+import {listenLoopback} from '../apps/host/dist/execution/ports.js';
 import assert from 'node:assert/strict';
 import {join,resolve} from 'node:path';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {randomUUID,createHash} from 'node:crypto';
 import {startWorkbench} from '../apps/host/dist/api.js';
+// Optional final argument "intent" exercises the actual draft API and UI mapper.
+// The reference plan is an independent oracle, not an input to the conversion.
+const fromText=process.argv[4]==='intent';
+assert(process.argv[4]===undefined||fromText,'choose intent or omit the final argument');
+const requirements={
+  shopping:'在 #item 填写“青柠”，点击“Add item”后，标签名“span”应显示“青柠”',
+  water:'点击第 1 个类名“cup-small”后，#liters 应显示“1.75L”',
+  quiz:'点击 #a_text，点击 #submit 后，#question 应显示“Who is the President of US?”'
+};
 const blobs={
   "shopping/shopping-list-finished.html": "da1f376fea2eb53b76603b46c907f60b20571bf0",
   "water/index.html": "ca934e1c5a0366c1ad9889080901d46ccbd7a205",
@@ -32,7 +43,19 @@ const trials=[
 ];
 const source=resolve(process.argv[2]??'output/ui-refresh/public-sites/original');
 const dst=resolve('output/ui-refresh/public-sites',randomUUID());
+const mode=process.argv[3]??'source';
+assert(['source','build','local'].includes(mode),'choose source, build or local');
 const results=[];
+// Only serve the seven validated test copies, never a caller-supplied HTTP directory.
+const preview=createServer(async(req,res)=>{
+  const path=req.url?.slice(1)??'';
+  if(req.method!=='GET'||!Object.hasOwn(blobs,path))return res.writeHead(404).end();
+  try {
+    const body=await readFile(join(dst,path));
+    const type=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript';
+    res.writeHead(200,{'Content-Type':type+'; charset=utf-8'}).end(body);
+  } catch {res.writeHead(500).end();}
+});
 for(const [path,hash] of Object.entries(blobs)){
   const data=await readFile(join(source,path));
   assert.equal(createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex'),hash,'unexpected file: '+path);
@@ -45,22 +68,44 @@ const request=async(path,body)=>{
 };
 console.log('Evidence directory',dst);
 try {
+  if(mode==='local')await listenLoopback(preview);
   for (const {site,plan,change:[file,old,replacement]} of trials) {
-    const directory=join(dst,site);
+    const root=join(dst,site),directory=mode==='build'?join(root,'dist'):root;
     await mkdir(directory,{recursive:true});
     for (const filename of [plan.entry,...plan.assets])await writeFile(join(directory,filename),await readFile(join(source,site,filename)),{flag:'wx'});
+    if(mode==='build')await writeFile(join(root,'source.txt'),'Isolated test build for '+site,{flag:'wx'});
+    let target=mode==='local'?{...plan,mode,entry:'http://127.0.0.1:'+preview.address().port+'/'+site+'/'+plan.entry,assets:[]}:
+      mode==='build'?{...plan,mode,buildDirectory:'dist',assets:[]}:plan;
     const baseline=await readFile(join(directory,file),'utf8');
     assert.ok(baseline.includes(old));
     let project;
     const run=async(parent)=>{
       const start=Date.now();
-      project=await request('/source-projects',{directory,...(project?{id:project.id,expectedRevision:project.revision}:{})});
+      if(!project||mode==='source')project=await request('/source-projects',{directory:root,...(project?{id:project.id,expectedRevision:project.revision}:{})});
+      const auth={expectedRevision:project.revision,scopeHash:project.scope.scopeHash,snapshotId:project.snapshot.id,confirmed:true};
+      if(mode==='build')auth.buildHash=(await request('/projects/'+project.id+'/browser-build',{...auth,buildDirectory:'dist'})).hash;
+      if(mode==='local')auth.localConsent=target.entry;
+      if(fromText&&!parent){
+        const {mapProposal,assembleIntent}=await import('../apps/ui/src/browserIntent.ts');
+        const q=await request('/projects/'+project.id+'/browser-intent',{
+          expectedRevision:auth.expectedRevision,scopeHash:auth.scopeHash,snapshotId:auth.snapshotId,
+          input:{kind:'manual',text:requirements[site]}
+        });
+        assert.deepEqual(q.issues,[]);
+        const {actions,assertion,...entry}=target;
+        const generated=assembleIntent({...entry,actions:[]},q,mapProposal(q,[],{}).map(m=>m.target),true);
+        assert.ok(generated);
+        assert.deepEqual(generated.actions,actions);
+        assert.deepEqual(generated.assertion,assertion);
+        assert.equal(generated.additionalAssertions,undefined);
+        target=generated;
+      }
       const imported=Date.now()-start;
       const record=await request('/projects/'+project.id+'/browser-runs',{
-        expectedRevision:project.revision,scopeHash:project.scope.scopeHash,snapshotId:project.snapshot.id,
-        confirmed:true,requestId:randomUUID(),...(parent?{parentRunId:parent.id}:{plan})});
+        ...auth,requestId:randomUUID(),...(parent?{parentRunId:parent.id}:{plan:target})});
       const {status,reason,observed,sourceHash,planHash,screenshotHash,id,parentRunId,browserVersion,elapsedMs,blocked}=record;
-      results.push({site,status,reason,observed,sourceHash,planHash,screenshotHash,id,parentRunId,browserVersion,elapsedMs,blocked,importMs:imported});
+      if(fromText)assert.equal(record.plan.intent.text,requirements[site]);
+      results.push({site,mode,...(fromText?{input:requirements[site],matchesReference:true}:{}),status,reason,observed,sourceHash,planHash,screenshotHash,id,parentRunId,browserVersion,elapsedMs,blocked,importMs:imported});
       console.log(site,status,reason,observed,elapsedMs+'ms');
       await writeFile(join(dst,'results.json'),JSON.stringify(results,null,2)+'\n');
       return record;
@@ -83,4 +128,7 @@ try {
     assert.deepEqual(rows.map(row=>row.status),['pass','fail','pass']);
     assert.ok(rows.every(row=>row.screenshotHash));
   }
-} finally {await host.close();}
+} finally {
+  if(preview.listening)await new Promise(resolve=>preview.close(resolve));
+  await host.close();
+}

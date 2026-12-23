@@ -34,6 +34,8 @@ test('the offline first-run example needs consent, exposes a real discrepancy an
     await click('检查页面交互');
     await click('载入购物车练习');
     await expect(page.getByRole('textbox',{name:'检查名称'})).toHaveValue('加入购物车后数量增加一件');
+    await expect(page.getByRole('combobox',{name:'比较方式'})).toHaveValue('increase');
+    await expect(page.getByRole('textbox',{name:'变化量'})).toHaveValue('1');
     await expect(page.getByRole('button',{name:'运行页面检查'})).toBeDisabled();
     const consent=page.getByRole('checkbox',{name:/我确认这些文件可信/});
     await consent.check();

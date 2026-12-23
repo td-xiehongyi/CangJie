@@ -8,7 +8,7 @@ import {prepareCopy} from '../../apps/host/dist/projects/copy.js';
 import {CredentialSession} from '../../apps/host/dist/execution/session.js';
 import {execute} from '../../apps/host/dist/execution/http.js';
 import {bindMapping,mappingHash} from '../../apps/host/dist/execution/mapping.js';
-import {createServer} from 'node:net';
+import {availableLoopbackPort} from '../../apps/host/dist/execution/ports.js';
 import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
@@ -16,7 +16,7 @@ import {join} from 'node:path';
 test('selected core actions execute against isolated Express/SQLite and return evidence-backed verdict',async t=>{
   const credentials=new CredentialSession();t.after(()=>credentials.close());
   credentials.set('core-http','owner','synthetic-owner');credentials.set('core-http','other','synthetic-other');
-  const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;await new Promise(r=>server.close(r));
+  const port=await availableLoopbackPort();
   const profile=await inspectProject(fileURLToPath(new URL('../../samples/ticket',import.meta.url)));
   const env=await prepareCopy(profile,{projectId:'core-http',port,confirmed:true,data:{source:'synthetic',count:2,seedVersion:'ticket-seed-v1'},accounts:[{actorRef:'owner',username:'alpha',userId:'user-a',role:'user'},{actorRef:'other',username:'beta',userId:'user-b',role:'user'}],credentials});t.after(()=>env.close());
   const mapping=bindMapping(profile.mapping,env.id),runId=randomUUID();

@@ -28,9 +28,12 @@ const files=[
   'samples/mini-store/jianshi-cart.html','apps/core/tsconfig.json','scripts/build-cangjie.mjs','packages/contracts/schema.json',
   'Start-JianShi.cmd','Start-CangJie.cmd','scripts/launch.mjs','scripts/toolchain.mjs','scripts/workbench.mjs','scripts/windows-credential.ps1','scripts/candidate-lock.ps1',
   'scripts/setup-cangjie.mjs','scripts/setup-tools.ps1','scripts/setup-k6.ps1','scripts/doctor.mjs',
-  'templates/load-http.js','scripts/package.mjs',
+  'templates/load-http.js','scripts/package.mjs','scripts/django-lab.py','scripts/jianshi.mjs','scripts/express-lab.mjs','docs/skills/jianshi-retest/SKILL.md',
+  'samples/materials/jianshi-node.json','samples/materials/src/site.ts','samples/materials/tsconfig.json',
+  'samples/materials/public/app.js','samples/materials/public/index.html','samples/materials/public/site.css',
+  'packages/contracts/repair.ts','packages/contracts/workflow.ts',
   'apps/host/tsconfig.json','apps/ui/tsconfig.json','apps/ui/index.html','apps/ui/vite.config.ts','apps/core/cjpm.toml',
-  'packages/contracts/types.ts','packages/contracts/browser.ts','packages/contracts/validate.ts','packages/contracts/discovery.ts','packages/contracts/status-transition.ts','packages/contracts/tsconfig.json',
+  'packages/contracts/types.ts','packages/contracts/browser.ts','packages/contracts/joint.ts','packages/contracts/business-ir.ts','packages/contracts/validate.ts','packages/contracts/discovery.ts','packages/contracts/status-transition.ts','packages/contracts/tsconfig.json',
   'scripts/build-core.mjs',
 ];
 const trees=['apps/host/dist','apps/ui/dist','packages/contracts/dist','apps/host/src','apps/ui/src','apps/core/src','apps/core/engine'];
@@ -85,22 +88,24 @@ async function buildDelivery(sourceOnly){
   for(const sample of ['ticket','registration','status-ticket']){
     for(const name of ['package.json','verification.json','tsconfig.json'])selected.push(`samples/${sample}/${name}`);
     if(sample==='status-ticket')selected.push(`samples/${sample}/README.md`);
-    for(const file of await walk(join(root,`samples/${sample}/src`)))if(file.endsWith('.ts'))selected.push(`samples/${sample}/src/${file}`);
+    for(const file of await walk(join(root,`samples/${sample}/src`)))if(file.endsWith('.ts')||file==='public/app.js')selected.push(`samples/${sample}/src/${file}`);
   }
   for(const path of selected.sort()){
     await noLinks(join(root,path));
     const target=join(directory,path);await mkdir(resolve(target,'..'),{recursive:true});await copyFile(join(root,path),target);
   }
-  for(const path of ['docs/delivery-guide.md','docs/demo-outline.md','docs/evidence/release-check.md','tests/reference/suite-manifest.json'])await noLinks(join(root,path));
-  const guide=await readFile(join(root,'docs/delivery-guide.md'),'utf8');
+  const guides=['demo-outline.md','language-workflow.md','business-ir.md','locked-retest.md','express-inventory.md'];
+  for(const path of ['docs/delivery-guide.md',...guides.map(name=>'docs/'+name),'docs/evidence/release-check.md','tests/reference/suite-manifest.json'])await noLinks(join(root,path));
+  const guide=(await readFile(join(root,'docs/delivery-guide.md'),'utf8')).replaceAll(/\((language-workflow|express-inventory|locked-retest)\.md\)/g,'(docs/$1.md)');
   await writeFile(join(directory,'README.md'),(sourceOnly?'# 鉴实源码开发交付\n\n先运行 npm ci --ignore-scripts 和 npm run check 构建 TypeScript 核心，再启动。\n\n':'')+guide);
-  await mkdir(join(directory,'docs'));await copyFile(join(root,'docs/demo-outline.md'),join(directory,'docs/demo-outline.md'));
+  await mkdir(join(directory,'docs'),{recursive:true});
+  for(const name of guides)await copyFile(join(root,'docs',name),join(directory,'docs',name));
   await copyFile(join(root,'docs/evidence/release-check.md'),join(directory,'docs/release-check.md'));
   const pkg=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
-  pkg.scripts=Object.fromEntries(Object.entries(pkg.scripts).filter(([key])=>['doctor','start','start:oneclick','build:core','build:host','build:ui','build:contracts','build:sample'].includes(key)));
+  pkg.scripts=Object.fromEntries(Object.entries(pkg.scripts).filter(([key])=>['doctor','start','start:oneclick','jianshi','build:core','build:host','build:ui','build:contracts','build:sample'].includes(key)));
   pkg.scripts.check='npm run build:contracts && npm run build:host && npm run build:sample && npm run build:core && npm run build:ui';
   await writeFile(join(directory,'package.json'),JSON.stringify(pkg,null,2)+'\n');
-  const config=JSON.parse(await readFile(join(root,'packages/contracts/tsconfig.json'),'utf8'));config.include=['types.ts','browser.ts','validate.ts','discovery.ts','status-transition.ts'];
+  const config=JSON.parse(await readFile(join(root,'packages/contracts/tsconfig.json'),'utf8'));config.include=['types.ts','browser.ts','joint.ts','business-ir.ts','repair.ts','workflow.ts','validate.ts','discovery.ts','status-transition.ts'];
   await writeFile(join(directory,'packages/contracts/tsconfig.json'),JSON.stringify(config,null,2)+'\n');
   const rules=JSON.parse(await readFile(join(root,'tests/reference/suite-manifest.json'),'utf8')).suites.map(s=>s.rule);
   await mkdir(join(directory,'resources'));await writeFile(join(directory,'resources/public-rules.json'),JSON.stringify(rules,null,2)+'\n');

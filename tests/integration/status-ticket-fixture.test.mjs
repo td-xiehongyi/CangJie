@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash,randomUUID} from 'node:crypto';
 import {spawn,spawnSync} from 'node:child_process';
-import {createServer} from 'node:net';
+import {availableLoopbackPort} from '../../apps/host/dist/execution/ports.js';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const readJson=async path=>JSON.parse(await readFile(join(root,path),'utf8'));
 const assertionIds=['closed-status','remains-closed','unchanged-title','unchanged-owner','closed-unchanged-title','closed-unchanged-owner'];
@@ -18,7 +18,6 @@ const expectedByBehavior={
   'incomplete-query':{'closed-status':'inconclusive','remains-closed':'inconclusive','unchanged-title':'inconclusive','unchanged-owner':'inconclusive','closed-unchanged-title':'inconclusive','closed-unchanged-owner':'inconclusive'},
   'temporary-mutation':{'closed-status':'pass','remains-closed':'pass','unchanged-title':'pass','unchanged-owner':'pass','closed-unchanged-title':'fail','closed-unchanged-owner':'fail'}
 };
-async function freePort(){const s=createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const port=s.address().port;await new Promise(r=>s.close(r));return port;}
 async function service(t,{reference=false,behavior='normal',ownerId='fixture-owner',otherId='fixture-other'}={}){
   const source=join(root,reference?'tests/reference/status-transition':'samples/status-ticket');
   assert.ok(existsSync(join(source,reference?'server.ts':'src/server.ts')),'status-transition HTTP sample must exist');
@@ -29,7 +28,7 @@ async function service(t,{reference=false,behavior='normal',ownerId='fixture-own
   await mkdir(executable);
   for(const file of reference?['server.ts','behaviors.ts','db.ts','seed.ts']:['src','package.json'])await cp(join(source,file),join(executable,file),{recursive:true});
   if(reference)await writeFile(join(executable,'control.json'),JSON.stringify({behavior,otherId}));
-  const port=await freePort(),databasePath=join(directory,'test.sqlite'),instanceId=randomUUID();
+  const port=await availableLoopbackPort(),databasePath=join(directory,'test.sqlite'),instanceId=randomUUID();
   const env={...process.env,PORT:String(port),TEST_DATA_ROOT:directory,TEST_DATABASE:databasePath,TEST_INSTANCE:instanceId};
   const accounts=[{userId:ownerId,username:'alpha',password:'synthetic-status-owner',role:'user'},{userId:otherId,username:'beta',password:'synthetic-status-other',role:'user'}];
   const init=spawnSync(process.execPath,[join(executable,reference?'seed.ts':'src/seed.ts')],{env,input:JSON.stringify({databasePath,instanceId,seedVersion:'status-ticket-seed-v1',count:2,accounts}),encoding:'utf8'});

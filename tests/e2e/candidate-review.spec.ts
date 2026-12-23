@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {readFile,mkdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {createServer} from 'node:http';
+import {listenLoopback} from '../../apps/host/dist/execution/ports.js';
 // @ts-ignore compiled production host
 import {startWorkbench} from '../../apps/host/dist/api.js';
 
@@ -13,7 +14,7 @@ test('missing template becomes an inline reviewed plan; AI reference and saved e
   const reference={applicable:['提供提交和查询接口的测试项目'],excluded:['查询结果不完整的项目'],instructions:'提交合成记录，查询并核对保存内容。'};
   let calls=0;
   const provider=createServer(async(req,res)=>{for await(const chunk of req){}calls++;res.writeHead(200,{'content-type':'application/json','connection':'close'});res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify({spec,reference})}}],usage:{total_tokens:30}}));});
-  await new Promise<void>(r=>provider.listen(0,'127.0.0.1',r));
+  await listenLoopback(provider);
   let host=await startWorkbench({directory,registryDirectory:join(directory,'registry'),port:0});
   const request=async(path:string,body?:unknown)=>{const response=await fetch(host.url+'/api'+path,{method:body===undefined?'GET':'POST',headers:{authorization:`Bearer ${host.token}`,'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});const value=await response.json();expect(response.ok,JSON.stringify(value)).toBe(true);return value;};
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));

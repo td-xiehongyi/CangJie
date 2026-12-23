@@ -203,11 +203,19 @@ export function pageTeamSummary(run:Data,previous?:Data){
  const verdict=(s:unknown)=>s==='pass'?'通过':s==='fail'?'发现问题':'证据不足';
  const lines=['# 鉴实 · 页面验收摘要','', '本次结论 · '+verdict(run.status),'',
    '- 已记录 '+metric(run.evidence.length)+' 条操作证据','- 用时 '+metric(run.elapsedMs)+' ms'];
+ if(run.plan?.assertion){
+   const definitions=[run.plan.assertion,...(run.plan.additionalAssertions??[])];
+   const finalOnly=definitions.filter(c=>!c.relation).length;
+   lines.push('- 共 '+definitions.length+' 项条件，其中 '+finalOnly+' 项仅核对最终值');
+   if(run.checks?.length>1)run.checks.forEach((c:Data,i:number)=>lines.push('- 条件 '+(i+1)+' · '+verdict(c.status)));
+ }
  if(run.parentRunId){
    const samePlan=previous&&previous.projectId===run.projectId&&previous.id===run.parentRunId&&
      /^[a-f0-9]{64}$/.test(run.planHash)&&run.planHash===previous.planHash;
    lines.push('',samePlan?'按同一方案复测 · '+verdict(previous.status)+' → '+verdict(run.status):'原方案缺失或标准不同，无法直接比较。');
  }
- lines.push('','仅验证选定文件的离线页面行为，未验证服务端或数据持久化。');
+ lines.push('',run.plan?.mode==='local'?'仅验证本机网站的页面行为，未验证服务端或数据持久化。':
+   run.plan?.mode==='build'?'仅验证静态构建产物的页面行为，未验证服务端或数据持久化。':
+   '仅验证选定文件的离线页面行为，未验证服务端或数据持久化。');
  return lines.join('\n')+'\n';
 }

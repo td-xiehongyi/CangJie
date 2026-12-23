@@ -1,0 +1,87 @@
+import {test,expect} from '@playwright/test';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {mkdir,writeFile} from 'node:fs/promises';
+// @ts-ignore compiled API
+import {startWorkbench} from '../../apps/host/dist/api.js';
+
+test('record from the actual page, store a reusable version and run it only after a separate confirmation',async({page})=>{
+ test.setTimeout(140000);
+ const dir=join(process.cwd(),'output/ui-refresh/record-e2e',randomUUID()),source=join(dir,'site');
+ await mkdir(source,{recursive:true});
+ await writeFile(join(source,'index.html'),'<meta charset="utf-8"><style>body{padding:25px;font:26px sans-serif}button,input{font:inherit;margin:10px}output{display:block;width:100px}</style>'+
+   '<label>经办人<input id="owner"></label><button onclick="if(document.getElementById(\'owner\').value===\'小林\')document.querySelector(\'output\').textContent=\'4\'">入库</button>'+
+   '<output data-testid="quantity">3</output><button onclick="throw Error()">失效操作</button>');
+ const host=await startWorkbench({directory:join(dir,'history'),registryDirectory:join(dir,'registry'),port:0});
+ const calls:string[]=[],errors:string[]=[];
+ page.on('request',r=>{if(r.method()==='POST')calls.push(new URL(r.url()).pathname)});
+ page.on('pageerror',e=>errors.push(e.message));
+ const button=(name:string)=>page.getByRole('button',{name,exact:true});
+ const region=page.getByRole('region',{name:'浏览器业务验收'});
+ const pick=(name:RegExp)=>region.getByRole('button',{name});
+ const runConsent=region.getByRole('checkbox',{name:/我确认这些文件可信/});
+ const saved=region.getByLabel('载入本地方案');
+ const count=(name:string)=>calls.filter(path=>path.endsWith('/browser-'+name)).length;
+ try{
+   await page.goto(host.url);
+   await page.getByRole('textbox',{name:'项目目录',exact:true}).fill(source);
+   await button('导入源码').click();
+   await button('检查页面交互').click();
+   await region.getByLabel('检查名称').fill('按经办人记录入库');
+   await button('打开页面录制').click();
+   await expect(button('加载操作预览')).toBeDisabled();
+   expect(count('preview')).toBe(0);
+   await runConsent.check();
+   await region.getByRole('checkbox',{name:/我授权本次录制/}).check();
+   await button('加载操作预览').click();
+   await expect(pick(/选取 .*owner/)).toBeVisible({timeout:35000});
+   await expect(runConsent).not.toBeChecked();
+   await pick(/选取 .*owner/).click();
+   await region.getByLabel('要填写的合成数据').fill('小林');
+   await button('执行并记录填写').click();
+   await expect(region.getByText(/临时会话执行 1 步/)).toBeVisible({timeout:35000});
+   await pick(/选取 .*入库/).click();
+   await button('执行并记录点击').click();
+   await expect(region.getByText(/临时会话执行 2 步/)).toBeVisible({timeout:35000});
+   await pick(/选取 .*失效操作/).click();
+   await button('执行并记录点击').click();
+   await expect(region.getByText(/页面脚本异常/)).toBeVisible({timeout:35000});
+   await expect(region.getByRole('img')).toHaveCount(0);
+   await expect(region.getByText(/共 2 步 · 1 项条件/)).toBeVisible();
+   await button('撤销末步并重新预览').click();
+   await expect(region.getByText(/临时会话执行 1 步/)).toBeVisible({timeout:35000});
+   await pick(/选取 .*入库/).click();
+   await button('执行并记录点击').click();
+   await expect(region.getByText(/临时会话执行 2 步/)).toBeVisible({timeout:35000});
+   await pick(/选取 .*quantity/).click();
+   await button('设为核对目标').click();
+   await expect(region.getByLabel('预期结果')).toHaveValue('');
+   await expect(region.getByLabel('目标名称').last()).toHaveValue('quantity');
+   await region.getByLabel('填写的测试值').fill('手动调整');
+   await expect(region.getByRole('img')).toHaveCount(0);
+   await button('打开页面录制').click();
+   await expect(region.getByRole('checkbox',{name:/我授权本次录制/})).not.toBeChecked();
+   await expect(button('加载操作预览')).toBeDisabled();
+   await button('结束录制').click();
+   await region.getByLabel('填写的测试值').fill('小林');
+   await region.getByLabel('比较方式').selectOption('increase');
+   await region.getByLabel('变化量').fill('1');
+   await button('保存为本地方案').click();
+   await expect(region.getByText(/本地已保存/)).toBeVisible();
+   expect(count('preview')).toBe(6);expect(count('runs')).toBe(0);
+   await page.reload();
+   await saved.selectOption({index:1});
+   await expect(region.getByLabel('检查名称')).toHaveValue('按经办人记录入库');
+   await expect(region.getByLabel('填写的测试值')).toHaveValue('小林');
+   await expect(region.getByLabel('变化量')).toHaveValue('1');
+   await expect(runConsent).not.toBeChecked();
+   await expect(button('运行页面检查')).toBeDisabled();
+   expect(count('preview')).toBe(6);expect(count('runs')).toBe(0);
+   await runConsent.check();await button('运行页面检查').click();
+   const result=region.locator('article[data-outcome="pass"]');
+   await expect(result).toBeVisible({timeout:42000});
+   await expect(result.locator('dd')).toHaveText(['3','4','4']);
+   expect(count('runs')).toBe(1);
+   expect(errors).toEqual([]);
+ }finally{await host.close()}
+});

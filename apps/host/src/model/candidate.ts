@@ -11,7 +11,7 @@ import {loadValidationSuite,validateAgainstSuite,type SuiteValidationRecord} fro
 import {ModelProvider,ModelFault,type ModelConfig} from './provider.js';
 import {ModelBudget,MODEL_PRESET,type ModelPreset,type BudgetUsage} from './budget.js';
 import {ModelCredentials} from './credentials.js';
-import {generateCandidate,candidateShape,type CandidateReference} from './proposal.js';
+import {generateCandidate,candidateShape,inspectCandidate,type CandidateReference} from './proposal.js';
 import type {ContextRequest,DisclosureConsent} from './context.js';
 import {runTargetTrial,type TargetTrialInput,type TargetTrial} from './target-trial.js';
 import {acquireTask} from './task-lock.js';
@@ -109,13 +109,17 @@ export class CandidateTask {
           try{const generated=await generateCandidate(this.provider,rule,capabilities,{context,consent},this.data.revisionIndex,this.data.diagnostics);value=generated.spec;reference=generated.reference;}
           catch(error){
             const code=(error as Error).message;
-            if(error instanceof ModelFault&&error.category==='output'){this.data.candidateHash=digest({invalidOutput:code});this.data.drafts.push({revisionIndex:this.data.revisionIndex,value:{invalidOutput:code},hash:this.data.candidateHash});this.data.diagnostics=[code];await this.event(core,'validation_failed',{canRevise:true});if(this.data.status==='rejected')return this.snapshot();continue;}
+            if(error instanceof ModelFault&&error.category==='output'){delete this.data.validation;this.data.candidateHash=digest({invalidOutput:code});this.data.drafts.push({revisionIndex:this.data.revisionIndex,value:{invalidOutput:code},hash:this.data.candidateHash});this.data.diagnostics=[code];await this.event(core,'validation_failed',{canRevise:true});if(this.data.status==='rejected')return this.snapshot();continue;}
             await this.event(core,code==='BUDGET_EXHAUSTED'?'budget_exhausted':error instanceof ModelFault&&error.category==='provider'?'provider_fault':'scope_fault',{code});return this.snapshot();
           }
+          // Never present the previous draft's gate results as evidence for a new revision.
+          delete this.data.validation;
+          this.data.diagnostics=[];
           this.data.drafts.push({revisionIndex:this.data.revisionIndex,value,hash:digest(value),...(reference?{reference}:{})});this.data.candidateHash=digest(value);this.data.phase='validating_draft';await this.save();
         }
-        const value=this.data.drafts.at(-1)!.value;
-        if(candidateShape(value,rule)){
+        const inspection=inspectCandidate(this.data.drafts.at(-1)!.value,rule);
+        if(inspection.ok){
+          const value=inspection.spec;
           if(value.requiredCapabilities.some(op=>!capabilities.operations.includes(op))||value.steps.some(s=>!capabilities.operations.includes(s.operationId)||!capabilities.actorRefs.includes(s.actorRef))){await this.event(core,'capability_gap');return this.snapshot();}
           const available=await command(core,randomUUID(),'start',{operation:'validateTemplate',spec:value,capabilities});
           if(available.issues.some((issue:{code:string})=>['UNKNOWN_CAPABILITY','UNKNOWN_OPERATION','UNKNOWN_ACTOR','UNKNOWN_EXPRESSION'].includes(issue.code))){await this.event(core,'capability_gap');return this.snapshot();}
@@ -125,7 +129,7 @@ export class CandidateTask {
           // Never send expected verdicts, private observations, held-out case ids,
           // concrete values or project failures back as revision instructions.
           this.data.diagnostics=['CANDIDATE_DID_NOT_ESTABLISH_ALL_RULE_OBLIGATIONS'];
-        }else this.data.diagnostics=['TEMPLATE_SCHEMA_OR_RULE_BINDING_INVALID'];
+        }else this.data.diagnostics=inspection.diagnostics;
         await this.event(core,'validation_failed',{canRevise:true});if(this.data.status==='rejected')return this.snapshot();
       }
     }finally{await core.close();}

@@ -24,3 +24,13 @@ test('page team summary excludes all plan inputs and compares only a matching pa
  assert.match(pageTeamSummary({...next,planHash:'b'.repeat(64)},page),/无法直接比较/);
  assert.match(pageTeamSummary({...next,status:privateText},page),/证据不足/);
 });
+
+test('page summaries distinguish final values and incomplete checks without exposing private observations',()=>{
+ const summary=pageTeamSummary({plan:{intent:{kind:'rule',text:privateText,ruleRef:{id:privateText,contentHash:hash}},
+   assertion:{name:privateText,expected:privateText},
+   additionalAssertions:[{relation:'unchanged',name:privateText}]},status:'unknown',evidence:[],elapsedMs:15,
+   checks:[{status:'pass',observed:privateText},{status:'unknown',before:privateText}]});
+ assert.match(summary,/2 项条件，其中 1 项仅核对最终值/);
+ assert.match(summary,/条件 2 · 证据不足/);
+ assert.doesNotMatch(summary,/PRIVATE|aaaaa/);
+});

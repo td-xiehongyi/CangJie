@@ -1,4 +1,13 @@
 import type {RunRecord} from './replay.js';
+import {apiRepair,repairMarkdown} from '@website-verification/contracts/repair';
+import {digest} from './projects/inspect.js';
+export function repairRecord(run:RunRecord){
+ return apiRepair({projectId:run.projectId,runId:run.id,parentRunId:run.parentRunId,planHash:digest(run.plan),
+  sourceHash:run.plan.sourceHash,startedAt:run.startedAt,status:run.status},run.checks.map(c=>({
+    id:c.rule.id,rule:[c.rule.id,...c.rule.expectedChanges,...c.rule.invariants].join(' · '),
+    actions:c.actions??[],observations:c.observations,verdicts:c.verdicts,template:c.template
+  })),run.uncovered);
+}
 const text=(v:unknown)=>String(v).replace(/[\r\n]+/g,' ').replace(/[|<>]/g,' ');
 export function renderReport(run:RunRecord):string{
   const lines=[`# ${text(run.flow.title)} 验证报告`,``,`运行：${run.id} · 项目：${run.projectId}`,`状态：${run.status} · 范围：${run.kind}`,`来源运行：${run.parentRunId??'首次运行'}`,``,...run.checks.flatMap(c=>[`## ${text(c.rule.id)}`,`预期：${text([...c.rule.expectedChanges,...c.rule.invariants].join('；'))}`,`模板：${text(c.templateRef.id)} @ ${c.templateRef.version}`,c.mode==='observe'?'规则待确认：仅保存观察，不作对错判定。':c.verdicts.map(v=>`- ${text(v.assertionRef)}：${v.status}（${text(v.reasonCode)}）`).join('\n'),`实际观察：${c.observations.length} 条；证据：${Object.keys(run.evidence).length} 份。`,...c.observations.map(o=>`- 观察：${text(JSON.stringify(o))}`),``]),`## 未覆盖与下一步`,...run.uncovered.map(s=>`- ${text(s)}`),`- 失败请结合证据修复后复测；无法验证请补齐接入或证据条件。`];return lines.join('\n');
@@ -31,9 +40,9 @@ export function renderRepairReport(run:RunRecord):string{
    ...(!c.actions?.length||!c.preparation?['复现条件不完整：请先补齐实际动作、运行环境及数据记录；计划步骤不等于已复现。']:[]),
    '预期与实际请结合以下观察和判定逐项核对：',
    ...c.verdicts.map(v=>'- '+text(v.assertionRef)+'：'+text(v.status)+'；原因 '+text(v.reasonCode)+'；证据 '+v.evidenceRefs.map(text).join('、')),
-   ...c.observations.map(o=>'- 观察 '+text(JSON.stringify(o))),
    ''
   ]),
+  repairMarkdown(repairRecord(run)).replace(/^# .+\n/,''),
   '## 未覆盖范围',
   ...run.uncovered.map(v=>'- '+text(v)),
   '',

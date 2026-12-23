@@ -67,13 +67,23 @@ try{
  await click('导入源码');
  await click('检查页面交互');
  await click('载入购物车练习');
+ await click('从业务预期生成');
+ const original='点击 #add 后，#cart-count 增加 1';
+ await page.getByLabel('业务预期原文').fill(original);
+ await click('生成页面草稿');
+ await page.getByRole('checkbox',{name:/我已核对原文/}).check();
+ await click('填入页面方案');
+ await page.getByText(/已关联预期 · 手动输入/).waitFor();
+ assert.equal(await page.getByRole('button',{name:'运行页面检查',exact:true}).isDisabled(),true);
  await page.getByRole('checkbox',{name:/我确认这些文件可信/}).check();
  await click('运行页面检查');
  await page.locator('article[data-outcome=fail]').waitFor({timeout:42000});
  assert.deepEqual(await page.locator('article[data-outcome=fail] .difference-values dd').allTextContents(),['0','1','2']);
+ await page.getByText('查看原始业务预期').click();
+ await page.getByText(original,{exact:true}).waitFor();
  assert.deepEqual(errors,[]);
  const hash=createHash('sha256').update(readFileSync(join(runtime,'delivery-manifest.json'))).digest('hex');
- const report={verifiedAt:new Date().toISOString(),node:process.version,platform:process.platform,arch:process.arch,files:manifest.files.length,manifestSha256:hash,contracts:manifest.formatVersions,engine:manifest.dependencies.engine,developerResources:references.files.length,productionOnly:true,decisions,dependencies,edge:browser.version(),cartObservation:['0','1','2'],webErrors:errors.length};
+ const report={verifiedAt:new Date().toISOString(),node:process.version,platform:process.platform,arch:process.arch,files:manifest.files.length,manifestSha256:hash,contracts:manifest.formatVersions,engine:manifest.dependencies.engine,developerResources:references.files.length,productionOnly:true,decisions,dependencies,edge:browser.version(),cartObservation:['0','1','2'],intent:original,webErrors:errors.length};
  writeFileSync(join(stage,'smoke.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});
  console.log(JSON.stringify({runtime,developerResources,stage,report}));
 } finally{try{await browser?.close();}finally{await host.close();}}

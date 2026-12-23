@@ -20,11 +20,13 @@ import {serviceUrl} from './model/endpoint.js';
 import {ModelBudget,MODEL_PRESET,type BudgetUsage} from './model/budget.js';
 import {disclose,confirmDisclosure,scrubSecrets,type DisclosureConsent,type ContextRequest} from './model/context.js';
 import {propose} from './model/proposal.js';
+import {publicDiagnostics} from './model/generation-feedback.js';
+import {reviewProposal,reviewReference} from './model/business-review.js';
 import {CandidateTask} from './model/candidate.js';
 import {TemplateRegistry,type RegistryDraft,type TemplateRef} from './templates/store.js';
 import {ArtifactStore,validId} from './artifacts/store.js';
 import {exportPackage,readPackage} from './manifest.js';
-import {renderReport,renderRepairReport} from './report.js';
+import {renderReport,renderRepairReport,repairRecord} from './report.js';
 import {RunExecutor,confirmPlan,loadReplay,type RunRecord,type RunEnvironment,type PlannedCheck} from './replay.js';
 import {capabilities} from './validation/observations.js';
 import {loadValidationSuite} from './validation/reference-runner.js';
@@ -44,6 +46,7 @@ import {registerCompiledRule,loadCompiledValidationRule,assertCompiledRuleProjec
 import {validateSourceRefs} from './discovery/access.js';
 
 import {mountBrowserRoutes} from './browser/routes.js';
+import {mountJointRoutes} from './joint/routes.js';
 import {mountWorkspace} from './workspace.js';
 interface Project {workflow?:WorkflowDraft;preparation?:PreparationResult;accountMode?:'automatic'|'manual';id:string;purpose:string;profile:ProjectProfile;mapping:HttpMapping;accounts:RunEnvironment['accounts'];data:RunEnvironment['data'];entries:ContextRequest['entries'];environmentHash:string;environmentConfirmed?:string;consent?:DisclosureConsent;analysis?:{status:string;code?:string;proposal?:unknown;budget?:BudgetUsage;environmentHash?:string};analysisHistory?:unknown[];candidateId?:string;candidateIds?:Record<string,string>;candidateHistory?:string[];draft?:RegistryDraft;reviewDrafts?:Record<string,RegistryDraft>}
 const ruleIds=['save-rule','duplicate-rule','permission-rule','title-update-rule'];
@@ -74,7 +77,7 @@ export async function startWorkbench(options:{directory?:string;registryDirector
     await replaceFile(tmp,configFile);
   });return saveQueue;};
   const project=(id:string)=>{const p=projects.get(id);if(!p)throw new Error('PROJECT_NOT_FOUND');return p;};
-  const modelIdle=(id?:string)=>{if(discovery.active()||(id?(candidateJobs.has(id)||candidateJobs.has('analysis:'+id)):candidateJobs.size))throw new Error('MODEL_WORK_ACTIVE');};
+  const modelIdle=(id?:string)=>{if(jointChecks.modelBusy()||discovery.active()||(id?(candidateJobs.has(id)||candidateJobs.has('analysis:'+id)):candidateJobs.size))throw new Error('MODEL_WORK_ACTIVE');};
   const freshEnvironment=async(p:Project)=>{if((await inspectProject(p.profile.root)).sourceHash!==p.profile.sourceHash)throw new Error('CONDITIONS_CHANGED_RECONNECT_REQUIRED');};
   const context=(p:Project):ContextRequest=>({projectId:p.id,root:p.profile.root,serviceUrl:config.serviceUrl,entries:p.entries});
   const automaticPasswords=(p:Project)=>{if(p.accountMode==='automatic')for(const a of p.accounts)if(!credentials.has(p.id,a.actorRef))credentials.set(p.id,a.actorRef,randomBytes(24).toString('base64url'));};
@@ -85,7 +88,16 @@ export async function startWorkbench(options:{directory?:string;registryDirector
     const saved=p.draft?.taskId===s.id?p.draft:p.reviewDrafts?.[s.id];
     const draft=saved?.candidateHash===s.candidateHash&&saved?.ruleHash===s.ruleHash?saved:undefined;
     const source=s.input.rule.source.match(/^project-rule:([a-f0-9-]{36}):([a-f0-9-]{36}):(\d+):([a-f0-9]{64})$/),ruleRef=source?{projectId:source[1]!,id:source[2]!,version:Number(source[3]),contentHash:source[4]!}:undefined;
-    return {id:s.id,ruleId:s.input.rule.id,ruleVersion:s.input.rule.version,ruleRef,candidateHash:s.candidateHash,status:s.status==='ready_for_review'&&candidateId===p.candidateId&&candidateJobs.has(p.id)?'validating':s.status==='validating'&&s.phase==='awaiting_trial'&&!candidateJobs.has(p.id)?'paused':s.status,phase:s.status==='ready_for_review'&&candidateId===p.candidateId&&candidateJobs.has(p.id)?'finalizing':s.phase,code:s.code,revisionIndex:s.revisionIndex,budget:s.budget,preset:MODEL_PRESET,validation:s.validation?{gateResults:s.validation.gateResults,recordRef:s.validation.recordRef,cases:s.validation.cases,issues:s.validation.issues}:undefined,trial:s.trial?{completed:s.trial.completed,verdicts:s.trial.verdicts}:undefined,spec:latest?.value,reference:latest?.hash===s.candidateHash?latest.reference:undefined,metadata:draft?.metadata,draftHash:draft?.draftHash};
+    // The terminal journal is written before the core exits and the task lock
+    // is released. Expose restart/review only when the next request can proceed.
+    const finalizing=candidateId===p.candidateId&&candidateJobs.has(p.id)&&
+      (s.status==='ready_for_review'||s.status==='rejected');
+    const reference=latest?.hash===s.candidateHash?latest.reference:undefined;
+    const referenceReview=reviewReference(latest?.value,reference);
+    const revisionIssues=s.history.filter(h=>h.kind==='validation_failed')
+      .map(h=>({revisionIndex:h.revisionIndex,codes:publicDiagnostics(h.diagnostics??[])}))
+      .filter(h=>h.codes.length>0);
+    return {id:s.id,ruleId:s.input.rule.id,ruleVersion:s.input.rule.version,ruleRef,candidateHash:s.candidateHash,revisionIssues,status:finalizing?'validating':s.status==='validating'&&s.phase==='awaiting_trial'&&!candidateJobs.has(p.id)?'paused':s.status,phase:finalizing?'finalizing':s.phase,code:finalizing?'':s.code,revisionIndex:s.revisionIndex,budget:s.budget,preset:MODEL_PRESET,validation:s.validation?.candidateHash===s.candidateHash?{gateResults:s.validation.gateResults,recordRef:s.validation.recordRef,cases:s.validation.cases,issues:s.validation.issues}:undefined,trial:s.trial?{completed:s.trial.completed,verdicts:s.trial.verdicts}:undefined,spec:latest?.value,reference,referenceReview,metadata:draft?.metadata,draftHash:draft?.draftHash};
   };
   const rules:RuleContract[]=[];
   // Load only public rule contracts, never the private suite cases/answers.
@@ -101,7 +113,15 @@ export async function startWorkbench(options:{directory?:string;registryDirector
   const ensureProject=async (id:string)=>{validId(id);if(!projects.has(id))await discoveryStore.getProject(id);};
   const journey=mountJourneyRoutes(app,directory,ensureProject);
   const workspace=mountWorkspace(app,directory,ensureProject,()=>store.list());
-  const browserChecks=mountBrowserRoutes(app,directory,discoveryRoutes.sourceProject,text=>modelKeys.containsKey(text));
+  const readRule=(ref:ProjectRuleRef)=>projectRuleStore.withCurrentRule(ref,async rule=>rule.expectedBehavior);
+  const jointChecks=mountJointRoutes(app,directory,discoveryRoutes.sourceProject,text=>modelKeys.containsKey(text),()=>{
+    if(settingsSaving)throw new Error('MODEL_SETTINGS_BUSY');
+    return {config,credentials:modelKeys,revision:configRevision};
+  },options.pickDirectory??pickProjectDirectory,readRule);
+  const browserChecks=mountBrowserRoutes(app,directory,discoveryRoutes.sourceProject,text=>modelKeys.containsKey(text),{
+    notes:async id=>(await journey.read(id)).businessNotes,
+    rule:readRule
+  });
   const compilationGaps=new Map<string,CompileGap>();
   const requireRuleInput=(body:Record<string,unknown>)=>{if(['rule','contract','gates','cases','capabilities','validation','resources'].some(key=>key in body))throw new Error('INVALID_RULE_INPUT');};
   const exactRuleRef=(value:unknown,projectId:string,ruleId?:string):ProjectRuleRef=>{
@@ -163,7 +183,7 @@ export async function startWorkbench(options:{directory?:string;registryDirector
     const runtimeProjects=await Promise.all([...projects.values()].map(async p=>{
       // Historical preparation remains reviewable, but cannot certify files that changed on disk.
       const environmentCurrent=await inspectProject(p.profile.root).then(profile=>profile.sourceHash===p.profile.sourceHash,()=>false);
-      return {...sourceProjects.find(v=>v.id===p.id),id:p.id,sourceOnly:false,executableRules:local.get(p.id)!.rules,catalog:local.get(p.id)!.catalog,ruleCompilationGaps:[...compilationGaps.values()].filter(g=>g.ruleRef.projectId===p.id),accountMode:p.accountMode??'manual',purpose:p.purpose,directory:p.profile.root,name:p.profile.name,supported:p.profile.supported,gaps:p.profile.gaps,gapMarkdown:p.profile.gapMarkdown,sourceHash:p.profile.sourceHash,environmentCurrent,workflow:p.workflow??emptyWorkflow(),preparation:p.preparation?{...p.preparation,sessionCurrent:environmentCurrent&&preparedInSession.has(p.id)&&p.preparation.environmentHash===p.environmentHash}:undefined,mapping:p.mapping,accounts:p.accounts.map(a=>({...a,hasPassword:credentials.has(p.id,a.actorRef)})),data:p.data,entries:p.entries,environmentHash:p.environmentHash,environmentConfirmed:environmentCurrent&&p.environmentHash===p.environmentConfirmed,consent:p.consent,analysis:p.analysis,candidate:await publicCandidate(p),candidateFailures:(await Promise.all(Object.values(p.candidateIds??{}).map(id=>publicCandidate(p,id)))).filter(c=>c?.status==='rejected').map(c=>({id:c!.id,ruleId:c!.ruleId,ruleRef:c!.ruleRef,status:c!.status,phase:c!.phase,code:c!.code}))};
+      return {...sourceProjects.find(v=>v.id===p.id),id:p.id,sourceOnly:false,executableRules:local.get(p.id)!.rules,catalog:local.get(p.id)!.catalog,ruleCompilationGaps:[...compilationGaps.values()].filter(g=>g.ruleRef.projectId===p.id),accountMode:p.accountMode??'manual',purpose:p.purpose,directory:p.profile.root,name:p.profile.name,supported:p.profile.supported,gaps:p.profile.gaps,gapMarkdown:p.profile.gapMarkdown,sourceHash:p.profile.sourceHash,environmentCurrent,workflow:p.workflow??emptyWorkflow(),preparation:p.preparation?{...p.preparation,sessionCurrent:environmentCurrent&&preparedInSession.has(p.id)&&p.preparation.environmentHash===p.environmentHash}:undefined,mapping:p.mapping,accounts:p.accounts.map(a=>({...a,hasPassword:credentials.has(p.id,a.actorRef)})),data:p.data,entries:p.entries,environmentHash:p.environmentHash,environmentConfirmed:environmentCurrent&&p.environmentHash===p.environmentConfirmed,consent:p.consent,analysis:p.analysis?.proposal?{...p.analysis,issues:reviewProposal(p.analysis.proposal)}:p.analysis,candidate:await publicCandidate(p),candidateFailures:(await Promise.all(Object.values(p.candidateIds??{}).map(id=>publicCandidate(p,id)))).filter(c=>c?.status==='rejected').map(c=>({id:c!.id,ruleId:c!.ruleId,ruleRef:c!.ruleRef,status:c!.status,phase:c!.phase,code:c!.code}))};
     }));
     res.json({projectRules,loadPreset:LOAD_PRESET,loads:loadRecords,projects:await Promise.all([...runtimeProjects,...sourceProjects.filter(p=>!projects.has(p.id))].map(async p=>({...p,journey:await journey.read(p.id)}))),rules:rules.map(r=>({...r,hash:digest(r)})),catalog,runs:runs.sort((a,b)=>b.startedAt.localeCompare(a.startedAt)),settings:{serviceUrl:config.serviceUrl,model:config.model,remembered:config.credentialRef?.startsWith('windows:')??false,hasKey:!!config.credentialRef,connection},preset:MODEL_PRESET});
   });
@@ -303,6 +323,7 @@ export async function startWorkbench(options:{directory?:string;registryDirector
   app.post('/api/runs/:id/stop',async(req,res)=>{const a=active.get(req.params.id);if(!a)throw new Error('RUN_NOT_ACTIVE');await a.executor.stop();res.json({stopping:true});});
   app.get('/api/runs/:id/package',async(req,res)=>res.json(await exportPackage(store,req.params.id)));
   app.get('/api/runs/:id/repair-report',async(req,res)=>{res.type('text/markdown').send(renderRepairReport(await store.get(req.params.id)));});
+  app.get('/api/runs/:id/repair-data',async(req,res)=>{res.json(repairRecord(await store.get(req.params.id)));});
   app.get('/api/runs/:id/report',async(req,res)=>{res.type('text/markdown').send(renderReport(await store.get(req.params.id)));});
   app.post('/api/projects/:id/load',async(req,res)=>{
     const p=project(req.params.id);if(preparations.has(p.id)||loadBusy(p.id)||[...active.values()].some(a=>a.projectId===p.id))throw new Error('PROJECT_BUSY');await freshEnvironment(p);
@@ -324,7 +345,7 @@ export async function startWorkbench(options:{directory?:string;registryDirector
   });
   app.get('/api/loads/:id/report',async(req,res)=>res.type('text/markdown').send(renderLoadReport(await loads.getLoad(req.params.id))));
   app.post('/api/loads/:id/stop',async(req,res)=>{const h=activeLoads.get(req.params.id);if(!h)throw new Error('LOAD_NOT_ACTIVE');res.json(await h.stop('manual_cancel'));});
-  const closeSecrets=async()=>{configRevision++;connectionController?.abort();folderController?.abort();await browserChecks.close();await discovery.close();await Promise.allSettled([...preparations.values()]);await Promise.all([...activeLoads.values()].map(h=>h.stop('session_closed')));await Promise.all([...active.values()].map(a=>a.executor.stop()));await Promise.all([...active.values()].map(a=>a.promise));credentials.close();modelKeys.close();};
+  const closeSecrets=async()=>{configRevision++;connectionController?.abort();folderController?.abort();await Promise.all([browserChecks.close(),jointChecks.close()]);await discovery.close();await Promise.allSettled([...preparations.values()]);await Promise.all([...activeLoads.values()].map(h=>h.stop('session_closed')));await Promise.all([...active.values()].map(a=>a.executor.stop()));await Promise.all([...active.values()].map(a=>a.promise));credentials.close();modelKeys.close();};
   app.post('/api/session/close',async(_req,res)=>{
     if(candidateJobs.size||preparations.size)throw new Error('MODEL_WORK_ACTIVE');
     await closeSecrets();

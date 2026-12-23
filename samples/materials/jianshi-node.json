@@ -1,0 +1,18 @@
+{
+  "protocol": 1,
+  "framework": "express-sqlite",
+  "entry": "src/site.ts",
+  "files": ["src/site.ts", "public/index.html", "public/app.js", "public/site.css"],
+  "routes": {
+    "page": "/",
+    "login": "/api/login",
+    "viewer": "/api/me",
+    "list": "/api/requests",
+    "submit": "/api/requests",
+    "approve": "/api/requests/{id}/approve",
+    "reject": "/api/requests/{id}/reject"
+  },
+  "users": {"table":"members","id":"uid","username":"login","role":"duty"},
+  "requests": {"table":"requisitions","id":"no","owner":"requester","quantity":"units","state":"decision","key":"submission"},
+  "stock": {"table":"warehouse","available":"remaining"}
+}

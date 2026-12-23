@@ -12,6 +12,9 @@
   "include": [
     "types.ts",
     "browser.ts",
+    "joint.ts",
+    "repair.ts",
+    "business-ir.ts",
     "validate.ts",
     "discovery.ts",
     "fixture-check.ts",

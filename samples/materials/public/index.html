@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>领料台 · 工坊物资</title><link rel="stylesheet" href="/site.css"><script type="module" src="/app.js"></script></head>
+<body>
+<header><div><span class="mark" aria-hidden="true">▤</span><strong>工坊物资</strong><span class="muted">领料台</span></div><span>本地测试</span></header>
+<main>
+  <form id="login">
+    <h1>登录领料台</h1><p>使用本次测试分配的账号。</p>
+    <label>账号<input id="username" required autocomplete="off"></label>
+    <label>口令<input type="password" id="password" required autocomplete="off"></label>
+    <button>登录</button>
+  </form>
+  <section id="workspace" hidden data-ready="false">
+    <div class="who"><h1>领料记录</h1><div><span id="actor"></span><span class="badge" id="role"></span></div></div>
+    <section class="stock">
+      <div><div class="subtitle">一号库　/　耗材 01</div><h2>绘图纸</h2></div>
+      <div><div class="subtitle">当前可用</div><strong id="stock"></strong> 包</div>
+      <form id="apply" hidden><label>领用数量<input type="number" value="1" min="1" max="999999" id="quantity" required></label><button>提交申请</button></form>
+    </section>
+    <section class="records">
+      <div class="who"><h2>申请明细</h2><button id="refresh">刷新记录</button></div>
+      <div class="scroll"><table><thead><tr><th>单号</th><th>申请人</th><th>数量（包）</th><th>状态</th><th>审批</th></tr></thead><tbody id="records"></tbody></table></div>
+      <p id="empty">暂无申请</p>
+    </section>
+  </section>
+  <p role="status" id="message"></p>
+</main></body></html>
